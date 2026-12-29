@@ -1,4 +1,5 @@
 "use client";
+import { voiceHistoryText } from "@/lib/voice-expression";
 
 import { useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
 import { findCustomStickerByName, resolveCustomStickerUrl } from "@/lib/custom-sticker-storage";
@@ -2296,7 +2297,8 @@ function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslationExpa
     useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
     const text = msg.mediaData?.label || "语音消息";
     const bilingual = splitBilingualText(text);
-    const speechText = bilingual?.original || text;
+    const authored = voiceHistoryText(text, msg.mediaData?.speechText);
+    const speechText = splitBilingualText(authored)?.original || authored;
     const synthesizedFromText = msg.mediaData?.synthesizedFromText;
     const needsResynthesis = msg.role !== "user" && synthesizedFromText !== speechText;
     const duration = msg.mediaData?.voiceDuration || Math.max(2, Math.ceil(speechText.length / 4));

@@ -3,6 +3,9 @@
 import type { VoiceApiConfig, ContentAppId } from "./settings-types";
 import { loadVoiceConfigs, loadBindingConfig, resolveBinding } from "./settings-storage";
 
+import { synthesizeElevenLabs } from "./elevenlabs-tts";
+import { supportsVoiceExpression, voiceSpeechText, voiceDisplayText } from "./voice-expression";
+
 export type VoiceApiConfigResolved = VoiceApiConfig;
 
 /**
@@ -34,6 +37,9 @@ export async function synthesizeSpeech(
     if (!text.trim()) return null;
 
     const provider = voiceConfig.provider;
+    text = supportsVoiceExpression(provider, voiceConfig.model) ? voiceSpeechText(text) : voiceDisplayText(text);
+    if (!text) return null;
+    if (provider === "ElevenLabs") return synthesizeElevenLabs(text, voiceConfig);
 
     if (provider === "Minimax") {
         return synthesizeMinimax(text, voiceConfig, options?.emotion);

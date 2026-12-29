@@ -1,5 +1,6 @@
 // lib/llm-prompt-assembler.ts
 
+import { voiceExpressionInstruction, voiceHistoryText } from "./voice-expression";
 import { Character } from "./character-types";
 import { ChatMessage } from "./chat-storage";
 import type { StateValue } from "./chat-storage";
@@ -1124,6 +1125,10 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
         }
     }
 
+    if (appId === "chat") {
+        const instruction = voiceExpressionInstruction([character.id], activeTags.includes("voice") || activeTags.includes("video"));
+        if (instruction) finalPayload.push({ role: "system", content: instruction, _debugMeta: { marker: "voice_expression" } });
+    }
     return finalPayload;
 }
 
@@ -1178,7 +1183,7 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
             }
             return msg.content;
         case "audio":
-            return `[语音条:${d?.label ?? "语音消息"}]`;
+            return `[语音条:${voiceHistoryText(d?.label ?? "", d?.speechText)}]`;
         case "location":
             return `[位置:${d?.label ?? "位置"}]`;
         case "group_admin_notice":
@@ -2284,6 +2289,8 @@ export function assembleGroupPromptPayload(input: GroupAssemblerInput): LLMMessa
         }
     }
 
+    const instruction = voiceExpressionInstruction(members.map(m => m.character.id), activeTags.includes("voice") || activeTags.includes("video"));
+    if (instruction) finalPayload.push({ role: "system", content: instruction, _debugMeta: { marker: "voice_expression" } });
     return finalPayload;
 }
 

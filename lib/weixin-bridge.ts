@@ -10,6 +10,7 @@ import { loadMediaBlob, isMediaStoreRef } from "./media-cache-storage";
 import { parseAIResponse, type ParsedMessagePart } from "./rich-message-parser";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 import { splitBilingualText } from "./bilingual-text";
+import { voiceHistoryText } from "./voice-expression";
 import { resolveVoiceConfig, synthesizeSpeech } from "./tts-service";
 import { formatShoppingPaymentRequestHistory } from "./shopping-payment-request";
 
@@ -768,7 +769,7 @@ async function partToWeixinOutgoing(part: ParsedMessagePart, charName: string, c
     if (directImage.startsWith("data:image/")) return { kind: "image", imageDataUrl: directImage };
     if (part.mediaType === "audio") {
         const transcript = getVoiceTranscript(part);
-        const speechText = getVoiceSpeechText(transcript);
+        const speechText = getVoiceSpeechText(voiceHistoryText(transcript, part.mediaData?.speechText));
         const fallbackDuration = typeof part.mediaData?.voiceDuration === "number"
             ? Math.max(1, Math.ceil(part.mediaData.voiceDuration))
             : estimateVoiceDuration(speechText || transcript);

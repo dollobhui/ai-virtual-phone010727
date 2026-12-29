@@ -9,6 +9,7 @@
  *   5. Parse each segment for rich-media markers (direct matching, no placeholders)
  */
 
+import { voiceDisplayText, voiceSpeechText } from "./voice-expression";
 import type { ChatMessage } from "./chat-storage";
 import type { StateValue } from "./chat-storage";
 import { parseStateValues, mergeStateValues } from "./state-value-parser";
@@ -255,7 +256,7 @@ const RICH_PATTERNS: {
         build: (m) => ({
             content: "",
             mediaType: "audio" as const,
-            mediaData: { label: m[1].trim() },
+            mediaData: { label: voiceDisplayText(m[1]), ...(/\{voice\s*[:：]/i.test(m[1]) ? { speechText: voiceSpeechText(m[1]) } : {}) },
         }),
     },
     {

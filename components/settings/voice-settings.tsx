@@ -10,7 +10,9 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { Toggle, Input } from "@/components/ui/form";
 import { Alert } from "@/components/ui/feedback";
 
-const SUPPORTED_VOICE_PROVIDERS = new Set(["Minimax", "OpenAI"]);
+import { ELEVENLABS_BASE_URL, ELEVENLABS_DEFAULT_MODEL, ELEVENLABS_MODELS, isElevenLabsV4, listElevenLabsVoices, usesElevenLabsAccountVoiceSettings } from "@/lib/elevenlabs-tts";
+
+const SUPPORTED_VOICE_PROVIDERS = new Set(["Minimax", "OpenAI", "ElevenLabs"]);
 const MINIMAX_BASE_URL_OPTIONS = [
     { id: "cn", label: "国内版", baseUrl: "https://api.minimaxi.com/v1" },
     { id: "global", label: "海外版", baseUrl: "https://api.minimax.io/v1" },
@@ -28,6 +30,7 @@ const MINIMAX_PITCH_STEP = 1;
 const DEFAULT_SPEECH_PITCH = 0;
 const VOICE_PROVIDER_OPTIONS = [
     { value: "OpenAI", label: "OpenAI TTS" },
+    { value: "ElevenLabs", label: "ElevenLabs" },
     { value: "MinimaxCN", label: "Minimax 语音国内版" },
     { value: "MinimaxGlobal", label: "Minimax 语音海外版" },
 ];
@@ -182,6 +185,7 @@ function uniqueOptions(options: VoiceOption[]): VoiceOption[] {
 }
 
 function defaultVoiceOptions(provider: string): VoiceOption[] {
+    if (provider === "ElevenLabs") return [];
     return provider === "OpenAI" ? DEFAULT_OPENAI_VOICES : DEFAULT_MINIMAX_VOICES;
 }
 
@@ -221,7 +225,7 @@ function makeCloneVoiceId(config: VoiceApiConfig): string {
 }
 
 function providerSelectValue(config: VoiceApiConfig): string {
-    if (config.provider === "OpenAI") return "OpenAI";
+    if (config.provider === "ElevenLabs" || config.provider === "OpenAI") return config.provider;
     return config.baseUrl === GLOBAL_MINIMAX_BASE_URL ? "MinimaxGlobal" : "MinimaxCN";
 }
 
@@ -240,6 +244,8 @@ export function VoiceSettings() {
     const [manualModelIds, setManualModelIds] = useState<Record<string, boolean>>({});
     const [manualVoiceIds, setManualVoiceIds] = useState<Record<string, boolean>>({});
     const [isLoaded, setIsLoaded] = useState(false);
+    const configsRef = useRef(configs);
+    configsRef.current = configs;
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
     // Fetching states for Voices
@@ -262,6 +268,7 @@ export function VoiceSettings() {
     }, []);
 
     const persist = useCallback((newConfigs: VoiceApiConfig[]) => {
+        configsRef.current = newConfigs;
         setConfigs(newConfigs);
         saveVoiceConfigs(newConfigs);
     }, []);
@@ -299,13 +306,31 @@ export function VoiceSettings() {
     }, [addConfig, setSubpageRightAction]);
 
     const updateConfig = (id: string, updates: Partial<VoiceApiConfig>) => {
-        persist(configs.map(c => c.id === id ? { ...c, ...updates } : c));
+        persist(configsRef.current.map(c => c.id === id ? { ...c, ...updates } : c));
     };
 
     const updateProvider = (id: string, providerOption: string) => {
         const current = configs.find(c => c.id === id);
+        const nextProvider = providerOption.startsWith("Minimax") ? "Minimax" : providerOption;
+        const changed = current?.provider !== nextProvider;
+        if (changed && current?.apiKey && !window.confirm("切换服务商会清空本方案的密钥和音色。想保留它，请取消并新增语音方案。继续切换？")) return;
+        const cleanup: Partial<VoiceApiConfig> = changed ? {
+            apiKey: "", customVoices: [], speechSpeed: 1, speechPitch: undefined,
+            languageBoost: undefined, sttModel: undefined, elevenLabs: undefined,
+            enableSTT: nextProvider !== "ElevenLabs",
+        } : {};
+        setFetchedVoices(prev => ({ ...prev, [id]: [] }));
+        setFetchError(prev => ({ ...prev, [id]: "" }));
+        if (providerOption === "ElevenLabs") {
+            updateConfig(id, { ...cleanup, provider: "ElevenLabs", baseUrl: ELEVENLABS_BASE_URL,
+                model: ELEVENLABS_DEFAULT_MODEL, defaultVoice: "", enableSTT: false });
+            setManualModelIds(prev => ({ ...prev, [id]: false }));
+            setManualVoiceIds(prev => ({ ...prev, [id]: true }));
+            return;
+        }
         if (providerOption === "OpenAI") {
             updateConfig(id, {
+                ...cleanup,
                 provider: "OpenAI",
                 baseUrl: "https://api.openai.com/v1",
                 model: "tts-1",
@@ -317,6 +342,7 @@ export function VoiceSettings() {
         }
         const wasMinimax = current?.provider === "Minimax";
         updateConfig(id, {
+            ...cleanup,
             provider: "Minimax",
             baseUrl: providerOption === "MinimaxGlobal" ? GLOBAL_MINIMAX_BASE_URL : DEFAULT_MINIMAX_BASE_URL,
             model: wasMinimax ? (current?.model || "speech-2.8-turbo") : "speech-2.8-turbo",
@@ -474,6 +500,16 @@ export function VoiceSettings() {
         setFetchError(prev => ({ ...prev, [config.id]: "" }));
 
         try {
+            if (config.provider === "ElevenLabs") {
+                const voices = await listElevenLabsVoices(config);
+                const latest = configsRef.current.find(c => c.id === config.id);
+                if (!latest || latest.provider !== config.provider || latest.apiKey !== config.apiKey || latest.baseUrl !== config.baseUrl) return;
+                updateConfig(config.id, { customVoices: voices });
+                setFetchedVoices(prev => ({ ...prev, [config.id]: voices }));
+                if (!voices.length) setFetchError(prev => ({ ...prev, [config.id]: "账户暂无可用音色，可手动填写有权限使用的 Voice ID" }));
+                setManualVoiceIds(prev => ({ ...prev, [config.id]: !voices.length }));
+                return;
+            }
             if (config.provider === "Minimax") {
                 if (!config.apiKey.trim()) {
                     setFetchedVoices(prev => ({ ...prev, [config.id]: config.customVoices || [] }));
@@ -493,6 +529,8 @@ export function VoiceSettings() {
                     throw new Error(data.message || data.error || `同步失败 (${response.status})`);
                 }
                 const clonedVoices = Array.isArray(data.voices) ? data.voices as VoiceOption[] : [];
+                const latest = configsRef.current.find(c => c.id === config.id);
+                if (!latest || latest.provider !== config.provider || latest.apiKey !== config.apiKey || latest.baseUrl !== config.baseUrl) return;
                 const nextCustomVoices = uniqueOptions([...clonedVoices, ...(config.customVoices || [])]);
                 updateConfig(config.id, { customVoices: nextCustomVoices });
                 setFetchedVoices(prev => ({ ...prev, [config.id]: nextCustomVoices }));
@@ -531,6 +569,7 @@ export function VoiceSettings() {
         try {
             const previewText = config.provider === "Minimax" && config.languageBoost
                 ? MINIMAX_PREVIEW_TEXT[config.languageBoost] || "你好，很高兴认识你。这是一段语音试听。"
+                : config.provider === "ElevenLabs" ? "你好，很高兴认识你。今天过得怎么样？这是我的声音。"
                 : "你好，我现在是" + (config.defaultVoice || "默认") + "音色。很高兴认识你。";
             const blob = await synthesizeSpeech(
                 previewText,
@@ -659,6 +698,7 @@ export function VoiceSettings() {
                                             <label className="menu-desc ml-1">服务商 (Provider)</label>
                                             <select
                                                 value={providerSelectValue(config)}
+                                                disabled={isFetching[config.id]}
                                                 onChange={(e) => updateProvider(config.id, e.target.value)}
                                                 className="ui-select"
                                             >
@@ -677,6 +717,42 @@ export function VoiceSettings() {
                                                 placeholder="输入密钥..."
                                             />
                                         </div>
+                                        {config.provider === "ElevenLabs" && (
+                                            <>
+                                                <label className="flex flex-col gap-1"><span className="menu-desc ml-1">接口地址 (Base URL)</span>
+                                                    <Input value={config.baseUrl || ""} onChange={e => updateConfig(config.id, { baseUrl: e.target.value })} placeholder={ELEVENLABS_BASE_URL} />
+                                                </label>
+                                                <span className="menu-desc">默认直连官方。仅使用可信的 HTTPS 地址。同步需要音色读取权限，试听会消耗合成额度。</span>
+                                                <label className="flex flex-col gap-1"><span className="menu-desc ml-1">语音模型</span>
+                                                    <select className="ui-select" value={ELEVENLABS_MODELS.includes(config.model || "") ? config.model : "__manual__"} onChange={e => updateConfig(config.id, { model: e.target.value === "__manual__" ? "" : e.target.value })}>
+                                                        {ELEVENLABS_MODELS.map(model => <option key={model} value={model}>{model}</option>)}
+                                                        <option value="__manual__">手动输入模型 ID</option>
+                                                    </select>
+                                                    {!ELEVENLABS_MODELS.includes(config.model || "") && <Input aria-label="ElevenLabs 模型 ID" value={config.model || ""} onChange={e => updateConfig(config.id, { model: e.target.value })} placeholder={ELEVENLABS_DEFAULT_MODEL} />}
+                                                </label>
+                                                {isElevenLabsV4(config.model) ? <>
+                                                    {([ ["stability", "稳定性", .5], ["similarity", "相似度", .75] ] as const).map(([key, label, fallback]) => <label className="flex flex-col gap-1" key={key}>
+                                                        <span className="menu-desc">{label}：{Math.round((config.elevenLabs?.[key] ?? fallback) * 100)}%</span>
+                                                        <input aria-label={`v4 ${label}`} type="range" min="0" max="1" step="0.05" value={config.elevenLabs?.[key] ?? fallback} onChange={e => updateConfig(config.id, { elevenLabs: { ...config.elevenLabs, [key]: Number(e.target.value) } })} />
+                                                    </label>)}
+                                                    <label className="flex flex-col gap-1"><span className="menu-desc">语言代码 · Language code</span>
+                                                        <Input aria-label="v4 语言代码" value={config.elevenLabs?.languageCode || ""} maxLength={2} onChange={e => updateConfig(config.id, { elevenLabs: { ...config.elevenLabs, languageCode: e.target.value.trim().toLowerCase() } })} placeholder="自动识别（留空）" />
+                                                    </label>
+                                                    <span className="menu-desc">混合语言建议留空。可指定 zh、ja、en、ko 等语言代码。</span>
+                                                </> : usesElevenLabsAccountVoiceSettings(config.model) ? <span className="menu-desc">v3 使用音色默认参数。</span> : <>
+                                                    {([
+                                                        ["stability", "稳定性", .5], ["similarity", "相似度", .75], ["style", "风格强度", 0],
+                                                    ] as const).map(([key, label, fallback]) => <label className="flex flex-col gap-1" key={key}>
+                                                        <span className="menu-desc">{label}：{Math.round((config.elevenLabs?.[key] ?? fallback) * 100)}%</span>
+                                                        <input type="range" min="0" max="1" step="0.05" value={config.elevenLabs?.[key] ?? fallback} onChange={e => updateConfig(config.id, { elevenLabs: { ...config.elevenLabs, [key]: Number(e.target.value) } })} />
+                                                    </label>)}
+                                                    <label className="flex flex-col gap-1"><span className="menu-desc">语速：{(config.speechSpeed ?? 1).toFixed(2)}×</span><input type="range" min="0.7" max="1.2" step="0.05" value={config.speechSpeed ?? 1} onChange={e => updateConfig(config.id, { speechSpeed: Number(e.target.value) })} /></label>
+                                                    <div className="ui-toggle-row"><span className="menu-label">音色增强</span><Toggle checked={config.elevenLabs?.speakerBoost ?? true} onChange={value => updateConfig(config.id, { elevenLabs: { ...config.elevenLabs, speakerBoost: value } })} /></div>
+                                                </>}
+                                                <span className="menu-desc">已有音色可同步或手填 ID。v3、v4 系列可使用语音表达提示。模型可用性取决于接口。</span>
+                                                <span className="menu-desc">语音适配源自 <a className="underline" href="https://github.com/Yyk-Y2k/ai-virtual-phone-Y2Kversion" target="_blank" rel="noopener noreferrer">Yyk</a> · <a className="underline" href="https://github.com/dollobhui/ai-virtual-phone010727/tree/dollob-elevenlabs" target="_blank" rel="noopener noreferrer">本版源码</a></span>
+                                            </>
+                                        )}
                                         {config.provider === "OpenAI" && (
                                             <>
                                                 <div className="flex flex-col gap-1">
@@ -851,7 +927,7 @@ export function VoiceSettings() {
                                                                 type="text"
                                                                 value={config.defaultVoice}
                                                                 onChange={(e) => updateConfig(config.id, { defaultVoice: e.target.value })}
-                                                                placeholder={config.provider === "OpenAI" ? "alloy" : "male-qn-qingse 或克隆 Voice ID"}
+                                                                placeholder={config.provider === "ElevenLabs" ? "粘贴 Voice ID" : config.provider === "OpenAI" ? "alloy" : "male-qn-qingse 或克隆 Voice ID"}
                                                                 className="flex-1"
                                                             />
                                                             <button
@@ -869,7 +945,7 @@ export function VoiceSettings() {
                                                             const options = voiceOptionsForConfig(config, fetchedVoices);
                                                             return (
                                                                 <select
-                                                                    value={options.some(v => v.id === config.defaultVoice) ? config.defaultVoice : "__manual__"}
+                                                                    value={options.some(v => v.id === config.defaultVoice) ? config.defaultVoice : config.provider === "ElevenLabs" ? "" : "__manual__"}
                                                                     onChange={(e) => {
                                                                         if (e.target.value === "__manual__") {
                                                                             setManualVoiceIds(prev => ({ ...prev, [config.id]: true }));
@@ -879,7 +955,8 @@ export function VoiceSettings() {
                                                                     }}
                                                                     className="ui-select flex-1"
                                                                 >
-                                                                    {options.map(v => (
+                                                                    {config.provider === "ElevenLabs" && <option disabled value="">{config.defaultVoice || "请选择音色"}</option>}
+                                                                {options.map(v => (
                                                                         <option key={v.id} value={v.id}>{v.name}</option>
                                                                     ))}
                                                                     <option value="__manual__">手动输入...</option>
@@ -888,6 +965,7 @@ export function VoiceSettings() {
                                                         })()
                                                     )}
                                                     <button
+                                                        aria-label="试听音色"
                                                         onClick={() => togglePreview(config)}
                                                         className="ui-icon-btn"
                                                         data-active={playingVoiceId === config.id}
@@ -903,7 +981,7 @@ export function VoiceSettings() {
                                                         className="ui-btn ui-btn ui-btn-soft-action w-full"
                                                     >
                                                         <RefreshCw size={16} className={isFetching[config.id] ? "animate-spin" : ""} />
-                                                        {isFetching[config.id] ? "同步中..." : config.provider === "Minimax" ? "同步音色列表" : "显示默认音色"}
+                                                        {isFetching[config.id] ? "同步中..." : config.provider !== "OpenAI" ? "同步音色列表" : "显示默认音色"}
                                                     </button>
                                                     {config.provider === "Minimax" && (
                                                         <button
