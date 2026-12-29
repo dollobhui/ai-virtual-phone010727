@@ -25,8 +25,8 @@ import { loadCharacters } from "@/lib/character-storage";
 import { triggerImmediatePost } from "@/lib/moments-engine";
 import type { Character } from "@/lib/character-types";
 import { requestNotificationPermission } from "@/lib/browser-notification";
-import { disableOfflinePush, enableOfflinePush, getOfflinePushState, isShellEnvironment, loadPushQuietHours, savePushQuietHours, sendTestOfflinePush, type OfflinePushState } from "@/lib/push-client";
-import { isPersonalPushCloudActive, setPersonalPushCloudScheduled } from "@/lib/personal-push-cloud";
+import { markAccountPushSubscribed, disableOfflinePush, enableOfflinePush, getOfflinePushState, isShellEnvironment, loadPushQuietHours, savePushQuietHours, sendTestOfflinePush, type OfflinePushState } from "@/lib/push-client";
+import { personalPushFetch, isPersonalPushCloudActive, setPersonalPushCloudScheduled } from "@/lib/personal-push-cloud";
 import { loadPushCloudScheduled, savePushCloudScheduled } from "@/lib/cloud-deploy-status";
 import { armIdleReconnectBailout, armTimedWakeBailout, cancelBailoutKey, cancelBailoutPrefix } from "@/lib/push-bailout-client";
 import { loadTimedWakeSchedules, makeTimedWakeId, removeTimedWakeSchedule, saveTimedWakeSchedule, type TimedWakeSchedule } from "@/lib/timed-wake-storage";
@@ -1170,6 +1170,76 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
 /* ══════════════════════════════════════════
    Offline Push & Timed Messages (sub-page)
    ══════════════════════════════════════════ */
+function BarkSettings() {
+    const [key, setKey] = useState("");
+    const [enabled, setEnabled] = useState(false);
+    const [preview, setPreview] = useState(false);
+    const [busy, setBusy] = useState(true);
+    const [hint, setHint] = useState("");
+    const [ready, setReady] = useState(false);
+
+    async function run(mode: "status" | "save" | "remove") {
+        setBusy(true);
+        setHint("");
+        try {
+            const res = await personalPushFetch("bark", {
+                method: mode === "status" ? "GET" : mode === "remove" ? "DELETE" : "POST",
+                body: mode === "save" ? JSON.stringify({ key: key.trim(), preview }) : undefined,
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok || typeof data.enabled !== "boolean") {
+                setHint(mode === "status" ? "无法读取 Bark，请检查个人云连接及推送函数版本。" : data.error || "操作失败，请重试。");
+                return;
+            }
+            setReady(true);
+            setEnabled(data.enabled);
+            setPreview(data.preview === true);
+            setKey("");
+            markAccountPushSubscribed(data.enabled ? true : null);
+            if (mode === "save") setHint("已保存，测试通知已提交给 Bark。");
+            if (mode === "remove") setHint("已移除 Bark，其他推送订阅保留。");
+        } catch {
+            setHint("个人云连接失败，请检查网络后重试。");
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    useEffect(() => { void run("status"); }, []);
+
+    return <>
+        <p className="menu-group-desc mx-2">Bark 推送</p>
+        <div className="menu-group">
+            <div className="menu-item" style={{ flexDirection: "column", alignItems: "stretch", gap: 12 }}>
+                <div className="menu-label-group">
+                    <span className="menu-label">{enabled ? "Bark 已连接" : "通过 Bark 接收离线消息"}</span>
+                    <span className="menu-desc">每个个人云可绑定一台设备。开启云端任务后可接收预约消息，无需开启下方的系统推送。</span>
+                </div>
+                {ready && <>
+                    <input type="password" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                        aria-label="Bark 地址或设备密钥" disabled={busy}
+                        className="w-full min-w-0 rounded-xl bg-black/[0.04] px-3 py-3 text-base text-[var(--c-text)]"
+                        placeholder={enabled ? "留空保留当前密钥，输入可更换" : "粘贴 api.day.app 地址或设备密钥"}
+                        value={key} onChange={e => setKey(e.target.value)} />
+                    <div className="flex items-center gap-3">
+                        <div className="menu-label-group flex-1">
+                            <span className="menu-label">显示消息预览</span>
+                            <span className="menu-desc">开启后，名称和首段正文会经过 Bark 官方服务器。关闭时只发送通用提醒。</span>
+                        </div>
+                        <Toggle checked={preview} disabled={busy} onChange={setPreview} />
+                    </div>
+                </>}
+                <div className="flex flex-wrap gap-2">
+                    {!ready ? <button className="ui-btn ui-btn-outline" disabled={busy} onClick={() => void run("status")}>{busy ? "读取中…" : "重新读取"}</button> :
+                        <button className="ui-btn ui-btn-outline" disabled={busy || (!enabled && !key.trim())} onClick={() => void run("save")}>保存并测试</button>}
+                    {enabled && <button className="ui-btn ui-btn-outline" disabled={busy} onClick={() => { if (window.confirm("移除个人云中的 Bark 设备？")) void run("remove"); }}>移除</button>}
+                </div>
+                {hint && <span className="menu-desc" role="status">{hint}</span>}
+            </div>
+        </div>
+    </>;
+}
+
 function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
     const [offlinePushState, setOfflinePushState] = useState<OfflinePushState>("unsupported");
     const [isShellApp, setIsShellApp] = useState(false);
@@ -1217,7 +1287,20 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
 
     useEffect(() => {
         setIsShellApp(isShellEnvironment());
-        setPersonalCloudActive(isPersonalPushCloudActive());
+        const active = isPersonalPushCloudActive();
+        setPersonalCloudActive(active);
+        if (active) {
+            setPushScheduleBusy(true);
+            void personalPushFetch("schedule", { signal: AbortSignal.timeout(8000) })
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.ok || typeof data.scheduled !== "boolean") throw new Error();
+                    setPushCloudScheduled(data.scheduled);
+                    savePushCloudScheduled(data.scheduled);
+                })
+                .catch(() => setPushScheduleHint("暂时无法核对云端任务，当前显示本机记录。"))
+                .finally(() => setPushScheduleBusy(false));
+        }
         void getOfflinePushState().then(setOfflinePushState);
         refreshTimedSchedules();
     }, []);
@@ -1401,6 +1484,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                 )}
                             </div>
                         </div>
+                        {personalCloudActive && <BarkSettings />}
                         <p className="menu-group-desc mx-2">系统推送</p>
                         <div className="menu-group">
                             <div className="menu-item">

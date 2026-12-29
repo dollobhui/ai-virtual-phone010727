@@ -1078,8 +1078,8 @@ Deno.serve(async (req: Request) => {
     const pushErrors: string[] = [];
     // 安卓壳（FloatShell App）的合成订阅（endpoint 以 shell: 开头）不走 Web Push，
     // 改由 Supabase Realtime 广播送达壳内长连接。
-    const webSubs = subs.filter(sub => !sub.endpoint.startsWith("shell:"));
-    const hasShellSub = webSubs.length < subs.length;
+    const webSubs = subs.filter(sub => !sub.endpoint.startsWith("shell:") && sub.endpoint !== "bark:owner");
+    const hasShellSub = subs.some(sub => sub.endpoint.startsWith("shell:"));
     const vapid = vapidRow
       ? { publicKey: vapidRow.vapid_public_key, privateKey: vapidRow.vapid_private_key, subject: siteOrigin || "mailto:push@ai-phone.local" }
       : null;
@@ -1094,6 +1094,16 @@ Deno.serve(async (req: Request) => {
       ? ["来电话了…"]
       : splitResponseForPushPreview(rawText).slice(0, 6);
     if (parts.length === 0) parts = ["发来一条消息"];
+
+    if (subs.some(sub => sub.endpoint === "bark:owner")) {
+      const delivered = await fetch(supabaseUrl + "/functions/v1/ai-phone-push?action=bark-send", {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+        headers: { "Content-Type": "application/json", "x-ai-phone-service-key": serviceKey },
+        body: JSON.stringify({ title, body: parts[0].slice(0, 80) }),
+      }).then(r => r.ok).catch(() => false);
+      if (!delivered) pushErrors.push("Bark delivery failed");
+      else pushed += 1;
+    }
 
     for (let index = 0; index < parts.length; index += 1) {
       if (index > 0) await sleep(500);

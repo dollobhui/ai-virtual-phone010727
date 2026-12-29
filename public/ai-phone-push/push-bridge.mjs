@@ -493,10 +493,19 @@ Deno.serve(async (req: Request) => {
       : null;
     const pushErrors: string[] = [];
 
-    const sendPush = async (title: string, bodyText: string, tag: string) => {
+    const sendPush = async (title: string, bodyText: string, tag: string, first = true) => {
+      if (first && subs.some(sub => sub.endpoint === "bark:owner")) {
+        const delivered = await fetch(supabaseUrl + "/functions/v1/ai-phone-push?action=bark-send", {
+          method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
+          headers: { "Content-Type": "application/json", "x-ai-phone-service-key": serviceKey },
+          body: JSON.stringify({ title, body: bodyText.slice(0, 80) }),
+        }).then(r => r.ok).catch(() => false);
+        if (!delivered) pushErrors.push("Bark delivery failed");
+      }
       if (!vapid || subs.length === 0) return;
       const message = JSON.stringify({ title, body: bodyText.slice(0, 80), tag, url: "/" });
       for (const sub of subs) {
+        if (sub.endpoint === "bark:owner") continue;
         try {
           const status = await sendWebPushRaw(sub, message, vapid, 3600);
           if (status === 404 || status === 410) {
@@ -1010,7 +1019,7 @@ Deno.serve(async (req: Request) => {
           if (parts.length === 0) parts = ["发来一条消息"];
           for (let index = 0; index < parts.length; index += 1) {
             if (index > 0) await sleep(800);
-            await sendPush(rule.chat.characterName || "小手机", parts[index], `bridge-${item.id}-${rule.id}-${index}`);
+            await sendPush(rule.chat.characterName || "小手机", parts[index], `bridge-${item.id}-${rule.id}-${index}`, index === 0);
           }
         }
 

@@ -234,6 +234,40 @@ async function encryptPayload(plain: string, secret: string): Promise<EncryptedP
   };
 }
 
+function base64ToBytes(value: string): Uint8Array {
+  const raw = atob(value);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+async function decryptPayload(payload: EncryptedPayload, serviceKey: string): Promise<string> {
+  const keyBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${serviceKey}:push-job-v1`));
+  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
+  const ct = base64ToBytes(payload.ct);
+  const tag = base64ToBytes(payload.tag);
+  const combined = new Uint8Array(ct.length + tag.length);
+  combined.set(ct);
+  combined.set(tag, ct.length);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: base64ToBytes(payload.iv) as unknown as BufferSource },
+    key,
+    combined as unknown as BufferSource,
+  );
+  return new TextDecoder().decode(plain);
+}
+
+// Private personal-cloud subscription. Never send the device key in a URL, response or log.
+const BARK = "bark:owner";
+async function sendBark(device_key: string, title: string, body: string) {
+  const response = await fetch("https://api.day.app/push", {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ device_key, title, body, group: "float" }),
+  });
+  return response.ok && (await response.json()).code === 200;
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
 
@@ -492,7 +526,7 @@ Deno.serve(async (request: Request) => {
     if (command.notified_at) return { delivered: true, push: undefined as { sent: number; total: number; error?: string } | undefined };
     const config = await loadConfig();
     const subscriptions = await readJson<SubscriptionRow[]>(await rest(
-      `push_subscriptions?user_id=eq.${OWNER_ID}&select=endpoint,p256dh,auth`,
+      `push_subscriptions?user_id=eq.${OWNER_ID}&endpoint=neq.bark%3Aowner&select=endpoint,p256dh,auth`,
     ));
     if (subscriptions.length === 0) {
       return { delivered: false, push: { sent: 0, total: 0, error: "个人云还没有任何离线推送订阅。" } };
@@ -580,12 +614,58 @@ Deno.serve(async (request: Request) => {
       return json({ ok: true, subscribed: rows.length > 0 });
     }
 
+    if (action === "bark" || action === "bark-send") {
+      const path = "push_subscriptions?user_id=eq.owner&endpoint=eq.bark%3Aowner";
+      try {
+        if (action === "bark" && request.method === "DELETE") {
+          await readJson(await rest(path, { method: "DELETE" }));
+          return json({ ok: true, enabled: false, preview: false });
+        }
+        const [row] = await readJson<SubscriptionRow[]>(await rest(path + "&select=p256dh,auth"));
+        if (action === "bark" && request.method === "GET") {
+          return json({ ok: true, enabled: !!row, preview: row?.auth === "preview" });
+        }
+        if (request.method !== "POST") return json({ ok: false }, 405);
+        const data = await request.json();
+        const saving = action === "bark" && data.save === true;
+        const input = typeof data.key === "string" ? data.key.trim() : "";
+        const config = await loadConfig();
+        if (!config.payload_key) throw new Error();
+        const secret = config.payload_key + ":bark";
+        let key: string;
+        if (saving && input) {
+          const match = input.match(/^(?:https:\/\/api\.day\.app\/)?([A-Za-z0-9_-]{8,128})(?:\/.*)?$/);
+          if (!match) return json({ ok: false, error: "请粘贴 Bark 官方地址或设备密钥。" }, 400);
+          key = match[1];
+        } else {
+          if (!row) return json({ ok: false, error: "请先填写 Bark 地址。" }, 400);
+          key = await decryptPayload(JSON.parse(row.p256dh), secret);
+        }
+        const preview = saving ? data.preview === true : row?.auth === "preview";
+        const test = action === "bark";
+        const title = !test && preview ? cleanText(data.title, 64) || "float" : "float";
+        const body = test ? "Bark 测试通知" : (preview && cleanText(data.body, 80)) || "收到一条新消息";
+        if (!await sendBark(key, title, body)) throw new Error();
+        if (saving) {
+          await readJson(await rest("push_subscriptions?on_conflict=endpoint", {
+            method: "POST", headers: { Prefer: "resolution=merge-duplicates" },
+            body: JSON.stringify([{ endpoint: BARK, user_id: OWNER_ID, user_agent: "Bark",
+              p256dh: JSON.stringify(await encryptPayload(key, secret)), auth: preview ? "preview" : "private" }]),
+          }));
+        }
+        return json({ ok: true, enabled: true, preview });
+      } catch {
+        return json({ ok: false, error: "Bark 操作失败，请检查个人云、设备密钥和网络。" }, 502);
+      }
+    }
+
     if (action === "subscribe") {
       const body = await request.json().catch(() => ({})) as {
         endpoint?: unknown;
         keys?: { p256dh?: unknown; auth?: unknown };
       };
       const endpoint = cleanText(body.endpoint, 1000);
+      if (endpoint === BARK) return json({ ok: false }, 400);
       if (request.method === "POST") {
         const p256dh = cleanText(body.keys?.p256dh, 300);
         const auth = cleanText(body.keys?.auth, 300);
@@ -703,7 +783,7 @@ Deno.serve(async (request: Request) => {
       }
     }
 
-    if (action === "schedule" && request.method === "POST") {
+    if (action === "schedule" && (request.method === "POST" || request.method === "GET")) {
       // 在线开关每分钟到期任务扫描（与微信云函数的在线开关同一套做法）。
       const body = await request.json().catch(() => ({})) as { enable?: unknown };
       const enable = body.enable === true;
@@ -714,6 +794,10 @@ Deno.serve(async (request: Request) => {
       const { default: postgres } = await import("npm:postgres@3.4.7");
       const sql = postgres(dbUrl, { prepare: false });
       try {
+        if (request.method === "GET") {
+          const [row] = await sql.unsafe("select exists(select 1 from cron.job where jobname = 'ai-phone-personal-push-jobs-scan' and active) as scheduled");
+          return json({ ok: true, scheduled: row.scheduled });
+        }
         if (enable) {
           const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
           await sql.unsafe("create extension if not exists pg_cron");
@@ -1014,7 +1098,7 @@ $CRON$)`);
     if (action === "test" && request.method === "POST") {
       const config = await loadConfig();
       const subscriptions = await readJson<SubscriptionRow[]>(await rest(
-        `push_subscriptions?user_id=eq.${OWNER_ID}&select=endpoint,p256dh,auth`,
+        `push_subscriptions?user_id=eq.${OWNER_ID}&endpoint=neq.bark%3Aowner&select=endpoint,p256dh,auth`,
       ));
       if (subscriptions.length === 0) return json({ ok: false, error: "请先开启离线推送。" }, 400);
       await new Promise(resolve => setTimeout(resolve, 6000));
