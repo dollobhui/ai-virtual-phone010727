@@ -24,6 +24,8 @@ import {
 import { executeCustomAppToolCall } from "./custom-app-tool-runtime";
 import { characterWorkspace, agentComputerRequest, isAgentComputerConfigured } from "./agent-computer";
 import { AGENT_COMPUTER_CAPABILITY_ID, CALENDAR_MANAGEMENT_CAPABILITY_ID, LOCAL_DATA_LIBRARY_CAPABILITY_ID, MEMORY_WRITE_CAPABILITY_ID, MUSIC_CONTROL_CAPABILITY_ID, NOTE_WALL_CAPABILITY_ID, REALITY_BRIDGE_CAPABILITY_ID, SEND_FILE_CAPABILITY_ID, TIMED_WAKE_CAPABILITY_ID, TOOLBOX_MANAGEMENT_CAPABILITY_ID, getInternalCapability } from "./internal-capability-storage";
+import { KEEPSAKE_TOOLS } from "./keepsake-tool-defs";
+import { phoneStatus, phoneStatusEnabled } from "./presence";
 import { bridgeConnection, loadBridgeDataItems, loadBridgeShortcutActions, readAllBridgeStateSnapshots, readBridgeStateSnapshot } from "./reality-bridge/storage";
 import { createShortcutCommand, deliverShortcutCommand, waitForShortcutCommand } from "./shortcut-command-client";
 import { loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
@@ -783,6 +785,34 @@ function normalizeInternalToolResult(result: ToolResult): ToolResult {
 }
 
 async function executeInternalTool(call: ToolCall, context?: ToolExecutionContext): Promise<ToolResult | null> {
+    const keepsake = KEEPSAKE_TOOLS.find(tool => tool.name === call.name);
+    if (keepsake) {
+        const option = getInternalCapability(keepsake.id);
+        const name = call.name;
+        if (!option?.enabled || option.mode !== "auto" || !isSupportedChatToolContext(context) || context.appId !== "chat") {
+            return { name, success: false, error: "当前场景未启用这项手记工具" };
+        }
+        try {
+            const { runKeepsakeTool } = await import("./keepsake-tools");
+            const result = await runKeepsakeTool(name, call.args ?? {}, context.characterId);
+            return { name, success: true, data: result.text,
+                ...(result.image ? { mediaAttachments: [{ type: "image" as const, url: result.image, title: "合照" }] } : {}) };
+        } catch (error) {
+            return { name, success: false, error: error instanceof Error ? error.message : "手记操作失败" };
+        }
+    }
+    if (call.name === "手机状态") {
+        const name = call.name;
+        if (!isSupportedChatToolContext(context) || !phoneStatusEnabled()) {
+            return { name, success: false, error: "当前聊天未启用手机状态" };
+        }
+        if (call.args?.action === "查看") return { name, success: true, data: await phoneStatus() };
+        if (call.args?.action === "震动") {
+            const ok = !document.hidden && navigator.vibrate?.([300, 100, 300]);
+            return { name, success: true, data: ok ? "已请求震动" : "这台设备现在震动不了" };
+        }
+        return { name, success: false, error: "请选择查看或震动" };
+    }
     if (isNoteWallToolName(call.name)) return executeNoteWallTool(call, context);
     if (isMusicControlToolName(call.name)) return executeMusicControlTool(call, context);
     if (isCalendarToolName(call.name)) return executeCalendarTool(call, context);

@@ -54,6 +54,14 @@ function runRequest<T>(req: IDBRequest<T>): Promise<T> {
 
 // ── Long-term Entry CRUD ──
 
+export async function hasMemoryEntry(id: string): Promise<boolean> {
+    const db = await openDb();
+    if (!db) return false;
+    try {
+        return !!(await runRequest(db.transaction(STORE_NAME).objectStore(STORE_NAME).getKey(id)));
+    } finally { db.close(); }
+}
+
 export async function saveMemoryEntry(entry: MemoryEntry): Promise<void> {
     const db = await openDb();
     if (!db) return;

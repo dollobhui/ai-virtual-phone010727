@@ -21,6 +21,7 @@ import { getMascotSettingsSnapshot } from "@/lib/mascot-settings";
 type TabKey = "messages" | "contacts" | "feeds" | "me";
 
 export type PhoneChatAppProps = {
+    visible?: boolean;
     onClose: () => void;
     initialSessionId?: string | null;
     onSessionChange?: (session: ChatSession | null) => void;
@@ -28,7 +29,7 @@ export type PhoneChatAppProps = {
     onShareDone?: () => void;
 };
 
-export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSessionId, onSessionChange, sharePayload, onShareDone }: PhoneChatAppProps) {
+export const PhoneChatApp = memo(function PhoneChatApp({ visible = true, onClose, initialSessionId, onSessionChange, sharePayload, onShareDone }: PhoneChatAppProps) {
     const [activeTab, setActiveTab] = useState<TabKey>("messages");
     const [activeSession, setActiveSession] = useState<ChatSession | null>(null);
     const [activeMascot, setActiveMascot] = useState(false);
@@ -302,6 +303,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ onClose, initialSession
             {[...visitedSessions.values()].map(sess => (
                 <div key={sess.id} style={{ display: activeSession?.id === sess.id ? undefined : 'none' }} className="chat-room-layer absolute inset-0">
                     <ChatRoom
+                        active={visible && activeSession?.id === sess.id && !activeMascot}
                         session={sess}
                         onBack={() => setActiveSession(null)}
                         onDeleted={() => {

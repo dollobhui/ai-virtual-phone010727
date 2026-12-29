@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { preload } from "react-dom";
 import { ArrowRight } from "lucide-react";
 
+import { trackPresence } from "@/lib/presence";
+import { HolidayCardHost } from "./holiday-cards";
+import { PromiseAsk } from "./diary/promise-ask";
 import { AccountGate } from "@/components/auth/account-gate";
 import { CloudBackupScheduler } from "@/components/cloud-backup-scheduler";
 import { RealityBridgeScheduler } from "@/components/reality-bridge-scheduler";
@@ -109,6 +112,10 @@ export function MainApp() {
   const [initAttempt, setInitAttempt] = useState(0);
 
   useEffect(() => {
+    if (hydrated) return trackPresence();
+  }, [hydrated]);
+
+  useEffect(() => {
     let cancelled = false;
 
     // 申请持久化存储：批准后 iOS/安卓不会再因存储压力擅自回收 IndexedDB
@@ -194,6 +201,8 @@ export function MainApp() {
               initialThemeAssets={preparedDesktopTheme?.assets}
             />
             <OfflinePushRevampAnnouncement />
+            <HolidayCardHost />
+            <PromiseAsk />
             <CloudBackupScheduler />
             <RealityBridgeScheduler />
             <MediaMaintenanceScheduler />

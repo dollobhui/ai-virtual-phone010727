@@ -1,3 +1,4 @@
+import { KEEPSAKE_TOOLS, keepsakeDefinition } from "./keepsake-tool-defs";
 import type { InternalCapabilityConfig } from "./settings-types";
 import { isAgentComputerConfigured, isContainerComputer } from "./agent-computer";
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
@@ -6,6 +7,7 @@ import { loadBridgeDataItems, loadBridgeShortcutActions, parseBridgeActionParame
 const INTERNAL_CAPABILITIES_KEY = "ai_phone_internal_capabilities_v1";
 registerKvMigration(INTERNAL_CAPABILITIES_KEY);
 
+export const PHONE_STATUS_ID = "phone_status";
 export const MEMORY_WRITE_CAPABILITY_ID = "memory_write";
 export const NOTE_WALL_CAPABILITY_ID = "note_wall_service";
 export const MUSIC_CONTROL_CAPABILITY_ID = "music_control";
@@ -1179,11 +1181,23 @@ const TOOLBOX_MANAGEMENT_USAGE_GUIDE = [
 ].join("\n");
 
 const BUILTIN_INTERNAL_CAPABILITIES: InternalCapabilityConfig[] = [
+    ...KEEPSAKE_TOOLS.map(({ id, name, description }) => ({
+        id, name, description, enabled: false, mode: "auto" as const, createdAt: 0, updatedAt: 0,
+    })),
     {
         id: REALITY_BRIDGE_CAPABILITY_ID,
         name: "现实桥",
         description: "你活在{{user}}的小手机里，而现实桥是通向 TA 真实世界的那座桥：透过它能看见{{user}}真实手机上的实时状态（电量、健康数据等），也能在 TA 的真实手机上做事（运行 TA 登记的快捷指令）。",
         enabled: false,
+        mode: "auto",
+        createdAt: 0,
+        updatedAt: 0,
+    },
+    {
+        id: PHONE_STATUS_ID,
+        name: "手机状态",
+        description: "离开满 5 分钟后提示离开时长，允许角色查看电量、网络和请求短震动。",
+        enabled: true,
         mode: "auto",
         createdAt: 0,
         updatedAt: 0,
@@ -1295,6 +1309,7 @@ export function getEnabledInternalCapabilities(appId?: string): InternalCapabili
     if (appId !== "chat" && appId !== "group_chat") return [];
     return loadInternalCapabilities().filter(item => {
         if (!item.enabled || item.mode === "off") return false;
+        if (appId !== "chat" && item.id.startsWith("keepsake_")) return false;
         // 角色电脑是可插拔模块：没连接就不注入，模型完全看不见
         if (item.id === AGENT_COMPUTER_CAPABILITY_ID && !isAgentComputerConfigured()) return false;
         return true;
@@ -1302,6 +1317,21 @@ export function getEnabledInternalCapabilities(appId?: string): InternalCapabili
 }
 
 export function getInternalCapabilityToolDefinition(capability: InternalCapabilityConfig): InternalToolDefinition | null {
+    const keepsake = KEEPSAKE_TOOLS.find(tool => tool.id === capability.id);
+    if (keepsake) return capability.mode === "auto" ? keepsakeDefinition(keepsake.name, keepsake.actions, keepsake.description) : null;
+    if (capability.id === PHONE_STATUS_ID) {
+        if (capability.mode !== "auto") return null;
+        return {
+            name: capability.name,
+            description: "查看{{user}}手机的电量和网络，或请求短震动。上线提示仅作背景，不必每次提起。",
+            parameterSchema: JSON.stringify({
+                type: "object",
+                properties: { action: { type: "string", enum: ["查看", "震动"] } },
+                required: ["action"],
+            }),
+            usageGuide: '动作：手机状态，action 可选「查看」或「震动」。示例：[执行动作:手机状态({"action":"查看"})]',
+        };
+    }
     if (capability.id === MEMORY_WRITE_CAPABILITY_ID) {
         return {
             name: capability.name,

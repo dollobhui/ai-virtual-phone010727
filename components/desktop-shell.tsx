@@ -4461,6 +4461,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 onExpand={handleMiniChatExpand}
               >
                 <PhoneChatApp
+                  visible={showMiniChat}
                   onClose={handleMiniChatClose}
                   onSessionChange={handleMiniChatSessionChange}
                   sharePayload={miniSharePayload}

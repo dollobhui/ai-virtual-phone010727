@@ -90,6 +90,7 @@ export type ChatMessage = {
     id: string;
     sessionId: string;
     role: ChatMessageRole;
+    isPresenceNotice?: boolean;
     content: string;
     status: ChatMessageStatus;
     createdAt: string; // ISO date
@@ -435,6 +436,7 @@ function hasPreviewText(text: string | undefined): boolean {
 }
 
 function isSessionPreviewCandidate(msg: ChatMessage): boolean {
+    if (msg.isPresenceNotice) return false;
     if (isReadingDiscussMessage(msg)) return false;
     if (msg.mediaType === "tool_result" || msg.mediaType === "tool_call") return false;
     if (msg.mediaType === "tool_notice") return false;

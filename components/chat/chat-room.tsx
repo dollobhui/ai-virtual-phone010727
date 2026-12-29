@@ -2,6 +2,7 @@
 
 import { forwardRef, Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChatSession, ChatMessage, CHAT_APP_SETTINGS_UPDATED_EVENT, CHAT_INITIAL_VISIBLE_MESSAGE_COUNT, CHAT_LOAD_MORE_MESSAGE_COUNT, CHAT_REQUEST_REPLY_EVENT, loadChatAppSettings, loadChatMessages, loadChatContacts, loadChatSessions, saveChatSessions, pushChatMessage, updateChatMessage, deleteChatMessage, deleteChatMessagesFrom, deleteChatMessagesByIds, retractChatMessage, editChatMessage, updateMessageMediaData, replaceResponseBatchWithParts, replaceGroupResponseRound, isReadingDiscussMessage, isSystemInstructionMessage, createResponseBatchId, createResponseRoundId, getLatestStateValues, getLatestCharacterStateValues, compareChatMessages, isSessionStreamingEnabled } from "@/lib/chat-storage";
+import { PRESENCE_ONLINE, presenceNotice } from "@/lib/presence";
 import { cleanStreamText, splitStreamPreviewSegments, stripLiteralTexts, stripXmlTagBlocks } from "@/lib/stream-preview";
 import type { StateValue } from "@/lib/chat-storage";
 import { parseStateValues, mergeStateValues } from "@/lib/state-value-parser";
@@ -456,6 +457,7 @@ function shouldShowTimestamp(currentMsg: string, prevMsg: string | null): boolea
 }
 
 type ChatRoomProps = {
+    active: boolean;
     session: ChatSession;
     onBack: () => void;
     /** 会话在设置页被删除后回调：由外层卸载本聊天室并回到列表 */
@@ -1078,7 +1080,7 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     );
 }));
 
-export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
+export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) {
     const [liveCSS, setLiveCSS] = useState(session.customCSS || "");
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [transientMessages, setTransientMessages] = useState<ChatMessage[]>([]);
@@ -1801,6 +1803,29 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
             void runManagedGeneration({ history: msgs, onDecline: triggerReply });
         }
     }, [session.id]);
+
+    useEffect(() => {
+        if (!active || !stickerReady || session.isSpectator) return;
+        let mounted = true;
+        const visible = () => mounted && !document.hidden && isChatRoomElementVisible(wrapperRef.current);
+        const notify = () => {
+            void presenceNotice(session.id, visible).then(text => {
+                if (!text || !visible()) return;
+                const identity = session.isGroup ? resolveUserIdentity(undefined, "group_chat") : resolveUserIdentity(session.contactId, "chat");
+                const message = pushChatMessage({
+                    sessionId: session.id, role: "system", isPresenceNotice: true,
+                    content: (identity?.name || "用户") + text,
+                });
+                setMessages(prev => prev.some(m => m.id === message.id) ? prev : [...prev, message]);
+            });
+        };
+        notify();
+        window.addEventListener(PRESENCE_ONLINE, notify);
+        return () => {
+            mounted = false;
+            window.removeEventListener(PRESENCE_ONLINE, notify);
+        };
+    }, [active, stickerReady, session.id, session.contactId, session.isGroup, session.isSpectator]);
 
     const needsInitialScrollRef = useRef(true);
     const prevMsgCountRef = useRef(0);
@@ -3157,6 +3182,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
     // Stored (prompt): [XX向YY发起了语音通话] / [我向XX发起了语音通话]
     // UI: XX向群聊发起了视频通话 / 你向XX发起了语音通话 / XX向你发起了语音通话
     const formatSysMsgForUI = (content: string, msg?: ChatMessage): string => {
+        if (msg?.isPresenceNotice) return content.replace(/^.*(?=上线了，离开了)/s, "你");
         let text = content;
         const charN = character?.name || "对方";
         const userN = userIdentity?.name;

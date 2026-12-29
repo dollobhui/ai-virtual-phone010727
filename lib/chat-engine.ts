@@ -2,6 +2,7 @@
 
 import { createSseJsonParser } from "./sse-json";
 import { maybeAppendShortcutCapability } from "./offline-shortcut-capability";
+import { applySulk, sulkDelay } from "./sulk";
 import { loadCharacters } from "./character-storage";
 import { buildScreenEffectPromptHint } from "./chat-screen-effects";
 import { emitChatPluginEvent, runChatPluginTransform } from "./chat-plugin-hooks";
@@ -1948,6 +1949,9 @@ export async function buildChatPromptMessages(
             content: "本次自定义 APP AI 任务只输出严格 JSON。不要输出 Markdown 代码块、解释文字或聊天富媒体指令。",
         });
     }
+    if (!session.isGroup && resolvedAppId === "chat" && !isOfflineMode && !promptProfile?.output) {
+        applySulk(character.id, historyForPrompt, llmMessages);
+    }
     appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
 
     return { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled };
@@ -2517,6 +2521,10 @@ async function generateChatCompletionCore(
 ): Promise<ChatCompletionResult> {
     const { llmMessages, character, config, preset, regexes, userIdentity, toolsEnabled } = await buildChatPromptMessages(session, history, options);
     const requestAppTags = mergeAppTags(options?.appTags, options?.promptProfile?.appTags, options?.appId ?? "chat");
+
+    if (!session.isGroup && (options?.appId ?? "chat") === "chat" && !options?.promptProfile?.output && !options?.appTags?.includes("offline")) {
+        await sulkDelay(character.id, options?.signal);
+    }
 
     // 追问有自己的排期时兜底（followup:key），这里只为普通回复生成挂单。
     // 不 await：挂单失败或慢都不拖累本地生成；生成先结束则通过 closed 标记补撤销。

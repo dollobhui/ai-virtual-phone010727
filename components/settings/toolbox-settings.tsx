@@ -30,9 +30,11 @@ import {
     loadInternalCapabilities,
     saveInternalCapabilities,
     MUSIC_CONTROL_CAPABILITY_ID,
+    PHONE_STATUS_ID,
     NOTE_WALL_CAPABILITY_ID,
     TOOLBOX_MANAGEMENT_CAPABILITY_ID,
 } from "@/lib/internal-capability-storage";
+import { clearPresence } from "@/lib/presence";
 import { discoverMcpTools, startMcpOAuth } from "@/lib/tool-executor";
 import { getMaxToolRounds, loadChatAppSettings, saveChatAppSettings } from "@/lib/chat-storage";
 import { SettingsContext } from "@/components/phone-settings-app";
@@ -206,6 +208,7 @@ export function ToolboxSettings() {
         persistMcp(mcpServers.map(s => s.id === id ? { ...s, ...updates, updatedAt: Date.now() } : s));
     }
     function updateInternalCapability(id: string, updates: Partial<InternalCapabilityConfig>) {
+        if (id === PHONE_STATUS_ID) clearPresence();
         persistInternal(internalCapabilities.map(item => item.id === id ? { ...item, ...updates, updatedAt: Date.now() } : item));
     }
     async function updateCustomAppToolEnabled(tool: CustomAppToolEntry, enabled: boolean) {
@@ -261,14 +264,20 @@ export function ToolboxSettings() {
     }
 
     function defaultInternalMode(id: string): InternalCapabilityConfig["mode"] {
-        return id === NOTE_WALL_CAPABILITY_ID || id === MUSIC_CONTROL_CAPABILITY_ID || id === CALENDAR_MANAGEMENT_CAPABILITY_ID || id === LOCAL_DATA_LIBRARY_CAPABILITY_ID || id === TOOLBOX_MANAGEMENT_CAPABILITY_ID ? "auto" : "confirm";
+        return isAutoOnlyInternalCapability(id) ? "auto" : "confirm";
     }
 
     function isAutoOnlyInternalCapability(id: string): boolean {
-        return id === NOTE_WALL_CAPABILITY_ID || id === MUSIC_CONTROL_CAPABILITY_ID || id === CALENDAR_MANAGEMENT_CAPABILITY_ID || id === LOCAL_DATA_LIBRARY_CAPABILITY_ID || id === TOOLBOX_MANAGEMENT_CAPABILITY_ID;
+        return id.startsWith("keepsake_") || id === PHONE_STATUS_ID || id === NOTE_WALL_CAPABILITY_ID || id === MUSIC_CONTROL_CAPABILITY_ID || id === CALENDAR_MANAGEMENT_CAPABILITY_ID || id === LOCAL_DATA_LIBRARY_CAPABILITY_ID || id === TOOLBOX_MANAGEMENT_CAPABILITY_ID;
     }
 
     function getAutoOnlyCapabilityDetail(id: string): string {
+        if (id.startsWith("keepsake_")) {
+            return "开启后，使用工具的单聊角色可自动操作自己的手记，无需逐次确认。编辑、删除、写入记忆以工具说明为准。拍合照和生成剧情会调用已配置的接口，可能消耗额度。手记页面可独立使用。";
+        }
+        if (id === PHONE_STATUS_ID) {
+            return "离开小手机满 5 分钟再回来，每个打开的聊天会提示一次离开时长、电量和网络状态，围观群除外。提示会随聊天记录发给模型。角色也能查询手机状态或请求短震动。设备不支持时会如实提示。关闭后停止记录，已有提示会保留。";
+        }
         if (id === MUSIC_CONTROL_CAPABILITY_ID) {
             return "网易云音乐开启后，角色可以通过工具读取你的本地歌单、网易云歌单、歌单歌曲和当前播放列表，并执行加入播放列表、查看当前歌曲、切换歌曲等播放操作。";
         }
