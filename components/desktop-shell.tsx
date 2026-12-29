@@ -90,7 +90,7 @@ import {
 import { CustomAppGlyph, IconGlyph } from "@/components/icon-glyph";
 import { DesktopCustomizer } from "@/components/desktop-customizer";
 import {
-  collectThemeAssetIds,
+  collectDesktopAssetIds,
   getThemeAssetMap,
   readThemeProfile,
   writeThemeProfile
@@ -625,6 +625,22 @@ function collectCssOverrides(profile: ThemeProfile): Record<string, string> {
     overrides[key] = normalized;
   }
   return overrides;
+}
+
+export function setDesktopFont(fontDataUrl: string | null) {
+  const styleId = "ai-phone-theme-font-face";
+  let node = document.getElementById(styleId);
+  if (!fontDataUrl) {
+    node?.remove();
+    return;
+  }
+  if (!node) {
+    node = document.createElement("style");
+    node.id = styleId;
+    document.head.append(node);
+  }
+  const css = `@font-face{font-family:"AIVirtualPhoneUserFont";src:url(${JSON.stringify(fontDataUrl)});font-display:swap;}`;
+  if (node.textContent !== css) node.textContent = css;
 }
 
 function readInitialThemeProfile(): ThemeProfile {
@@ -1341,7 +1357,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   foldersRef.current = folders;
 
   const activeIconSkins = useMemo(() => resolveActiveIconSkins(draftTheme), [draftTheme]);
-  const themeAssetKey = useMemo(() => collectThemeAssetIds(draftTheme).sort().join("|"), [draftTheme]);
+  const themeAssetKey = useMemo(() => JSON.stringify(collectDesktopAssetIds(draftTheme).sort()), [draftTheme]);
+  const startupAssetKey = useRef<string | null>(themeAssetKey);
   const wallpaperDataUrl = draftTheme.wallpaperAssetId ? themeAssets[draftTheme.wallpaperAssetId] ?? null : null;
   const fontDataUrl = draftTheme.fontAssetId ? themeAssets[draftTheme.fontAssetId] ?? null : null;
   const dockSkinUrl = draftTheme.dockSkinAssetId ? themeAssets[draftTheme.dockSkinAssetId] ?? null : null;
@@ -1978,42 +1995,37 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   }, [desktopReady]);
 
   useEffect(() => {
-    const ids = collectThemeAssetIds(draftTheme);
-    if (ids.length === 0) {
-      return;
-    }
+    // Reuse successful reads, including the first paint. Galleries load their own thumbnails.
+    const ids = (JSON.parse(themeAssetKey) as string[]).filter(id => !Object.hasOwn(themeAssets, id));
+    if (themeAssetKey !== startupAssetKey.current) startupAssetKey.current = null;
+    if (!ids.length) return;
 
     let disposed = false;
-    void getThemeAssetMap(ids).then((map) => {
-      if (disposed) {
-        return;
-      }
-      setThemeAssets((previous) => ({ ...previous, ...map }));
-    });
-
+    const load = () => {
+      void getThemeAssetMap(ids).then(map => {
+        if (!disposed && Object.keys(map).length) {
+          setThemeAssets(previous => ({ ...previous, ...map }));
+        }
+      }).catch(error => console.warn("[DesktopShell] theme assets unavailable:", error));
+    };
+    // Only a first-paint miss can wait. No pending IDs are marked loaded on cleanup.
+    let cancel: (() => void) | undefined;
+    if (startupAssetKey.current === null) {
+      load();
+    } else if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(load, { timeout: 1500 });
+      cancel = () => window.cancelIdleCallback?.(handle);
+    } else {
+      const timer = window.setTimeout(load, 100);
+      cancel = () => window.clearTimeout(timer);
+    }
     return () => {
       disposed = true;
+      cancel?.();
     };
-  }, [draftTheme, themeAssetKey]);
+  }, [themeAssetKey, themeAssets]);
 
-
-  useEffect(() => {
-    const styleId = "ai-phone-theme-font-face";
-    let node = document.getElementById(styleId) as HTMLStyleElement | null;
-
-    if (!node) {
-      node = document.createElement("style");
-      node.id = styleId;
-      document.head.append(node);
-    }
-
-    if (!fontDataUrl) {
-      node.textContent = "";
-      return;
-    }
-
-    node.textContent = `@font-face{font-family:"AIVirtualPhoneUserFont";src:url("${fontDataUrl}");font-display:swap;}`;
-  }, [fontDataUrl]);
+  useInsertionEffect(() => setDesktopFont(fontDataUrl), [fontDataUrl]);
 
   // Inject theme color overrides as <style> tag (BEFORE globalCustomCSS so it can be overridden)
   useInsertionEffect(() => {
@@ -3482,6 +3494,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   }
 
   function handleThemeDesktopChange(next: { widgets: WidgetInstance[]; iconLayout: DesktopLayout; dock?: DesktopIconId[]; folders?: DesktopFolderMap }): void {
+    // A theme package may replace data under the same asset IDs.
+    startupAssetKey.current = null;
+    setThemeAssets({});
     const normalizedWidgets = sanitizeWidgetsForLayout(next.iconLayout, next.widgets);
     // 对账快照：用户此刻拥有的全部图标（页面 ∪ dock ∪ 文件夹成员）。
     // 导入/恢复默认是整桌替换，替换完谁没了着落就补回页面——

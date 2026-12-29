@@ -1,4 +1,4 @@
-import { DEFAULT_THEME_PROFILE, normalizeThemeProfile, type ThemeAssetType, type ThemeProfile } from "@/lib/theme-types";
+import { DEFAULT_THEME_PROFILE, normalizeThemeProfile, resolveActiveIconSkins, type ThemeAssetType, type ThemeProfile } from "@/lib/theme-types";
 import { kvGet, kvSet, kvRemove, registerKvMigration } from "./kv-db";
 import { openIndexedDbAtLeast } from "./idb-open";
 
@@ -60,13 +60,6 @@ function hasBrowserApi(): boolean {
 
 function hasLocalStorage(): boolean {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
-}
-
-function runRequest<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 }
 
 function runTransactionDone(transaction: IDBTransaction): Promise<void> {
@@ -222,45 +215,33 @@ async function saveAssetRecord(record: ThemeAssetRecord): Promise<void> {
   }
 }
 
-async function readAssetRecord(id: string): Promise<ThemeAssetRecord | null> {
-  const database = await openThemeDb();
-  if (!database) {
-    return null;
-  }
-
-  try {
-    const transaction = database.transaction(THEME_ASSET_STORE, "readonly");
-    const store = transaction.objectStore(THEME_ASSET_STORE);
-    const result = await runRequest(store.get(id));
-    await runTransactionDone(transaction);
-    return (result as ThemeAssetRecord | undefined) ?? null;
-  } finally {
-    database.close();
-  }
-}
-
 export async function getThemeAssetDataUrl(id: string): Promise<string | null> {
-  const record = await readAssetRecord(id);
+  const [record] = await readThemeAssetRecords([id]);
   return record?.dataUrl ?? null;
 }
 
 export async function getThemeAssetMap(ids: string[]): Promise<Record<string, string>> {
-  const map: Record<string, string> = {};
-  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
-  const rows = await Promise.all(uniqueIds.map((id) => readAssetRecord(id)));
-  rows.forEach((row) => {
-    if (!row) {
-      return;
-    }
-    map[row.id] = row.dataUrl;
-  });
-  return map;
+  const rows = await readThemeAssetRecords(ids);
+  return Object.fromEntries(rows.map(row => [row.id, row.dataUrl]));
 }
 
 export async function readThemeAssetRecords(ids: string[]): Promise<ThemeAssetRecord[]> {
   const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
-  const rows = await Promise.all(uniqueIds.map((id) => readAssetRecord(id)));
-  return rows.filter((row): row is ThemeAssetRecord => Boolean(row));
+  if (!uniqueIds.length) return [];
+  const database = await openThemeDb();
+  if (!database) return [];
+
+  try {
+    const transaction = database.transaction(THEME_ASSET_STORE, "readonly");
+    const store = transaction.objectStore(THEME_ASSET_STORE);
+    const done = runTransactionDone(transaction);
+    // Queue every request while the transaction is active. Results retain input order.
+    const requests = uniqueIds.map(id => store.get(id));
+    await done;
+    return requests.map(request => request.result).filter(Boolean);
+  } finally {
+    database.close();
+  }
 }
 
 export async function writeThemeAssetRecords(records: ThemeAssetRecord[]): Promise<void> {
@@ -341,6 +322,16 @@ export function writeThemeProfile(profile: ThemeProfile): ThemeProfile {
   }
 
   return normalized;
+}
+
+export function collectDesktopAssetIds(profile: ThemeProfile): string[] {
+  const ids = [
+    profile.wallpaperAssetId,
+    profile.fontAssetId,
+    profile.dockSkinAssetId,
+    ...Object.values(resolveActiveIconSkins(profile))
+  ].filter((value): value is string => Boolean(value));
+  return Array.from(new Set(ids));
 }
 
 export function collectThemeAssetIds(profile: ThemeProfile): string[] {

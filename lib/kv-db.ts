@@ -19,6 +19,8 @@ const _cache = new Map<string, string>();
 let _hydrated = false;
 let _hydratePromise: Promise<void> | null = null;
 let _hydrateError: unknown = null;
+// A deletion during a yield must win over the earlier IndexedDB snapshot.
+let _removedDuringHydration: Set<string> | null = null;
 
 // ── Migration registry ──
 const _fixedKeys: string[] = [];
@@ -119,10 +121,15 @@ export function hydrateKvDb(): Promise<void> {
     if (_hydrated || typeof window === "undefined") return Promise.resolve();
     if (_hydratePromise) return _hydratePromise;
     _hydratePromise = (async () => {
+        const removed = _removedDuringHydration = new Set<string>();
         // Load existing IDB data into cache
         const all = await kvDb.entries.toArray();
-        for (const { key, value } of all) {
-            if (!_cache.has(key)) _cache.set(key, value);
+        for (let i = 0; i < all.length; i++) {
+            if (i > 0 && i % 400 === 0) {
+                await new Promise<void>(resolve => window.setTimeout(resolve, 0));
+            }
+            const { key, value } = all[i];
+            if (!_cache.has(key) && !removed.has(key)) _cache.set(key, value);
         }
 
         // Migrate from localStorage
@@ -159,12 +166,14 @@ export function hydrateKvDb(): Promise<void> {
     })().then(() => {
         _hydrated = true;
         _hydrateError = null;
+        _removedDuringHydration = null;
         _hydratePromise = null;
     }).catch(err => {
         // 不向上抛：既有调用方大多不接 catch。失败状态通过 isKvHydrated() /
         // getKvHydrationError() 暴露，入口（MainApp）负责拦住用户并提供重试。
         console.warn("[KvDB] hydration failed, will retry on next call:", err);
         _hydrateError = err;
+        _removedDuringHydration = null;
         _hydratePromise = null;
     });
     return _hydratePromise;
@@ -219,6 +228,7 @@ export async function kvSetAsync(key: string, value: string): Promise<void> {
 
 // ── Delete ──
 export function kvRemove(key: string): void {
+    _removedDuringHydration?.add(key);
     _cache.delete(key);
     if (isManagedLegacyKey(key)) removeLegacyLocalStorageKey(key);
     kvDb.entries.delete(key).catch(err =>
