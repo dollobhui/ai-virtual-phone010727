@@ -133,6 +133,7 @@ import { generateChatCompletion, flattenCompletionResult } from "@/lib/chat-engi
 import { parseAIResponse } from "@/lib/rich-message-parser";
 import { requestBackgroundChatReply, scheduleFollowUp } from "@/lib/follow-up-service";
 import { CHAT_MESSAGE_NOTICE_EVENT, CHAT_OPEN_SESSION_EVENT, type ChatMessageNoticeDetail } from "@/lib/chat-notification-events";
+import { installSoundUnlock, playSound } from "@/lib/sound-effects";
 import { startIncomingCallVibration } from "@/lib/call-vibration";
 import { setMascotContext } from "@/lib/mascot-context";
 import { DESKTOP_WIDGETS_CHANGED_EVENT } from "@/lib/mascot-events";
@@ -1107,6 +1108,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     sessionId: string; type: "voice" | "video"; charName: string; charAvatar: string | null; isGroup?: boolean;
   } | null>(null);
   // 桌面来电横幅显示期间循环振动（开关在聊天主页"语音/视频来电振动"）
+  useEffect(installSoundUnlock, []);
   useEffect(() => {
     if (!incomingCall) return;
     return startIncomingCallVibration();
@@ -2545,11 +2547,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
 
       const isCurrentMainChat = activeApp === "chat" && activeChatSession?.id === detail.sessionId;
       const isCurrentMiniChat = showMiniChat && miniSessionRef.current?.id === detail.sessionId;
-      if (isCurrentMainChat || isCurrentMiniChat) return;
-
-      const sessions = loadChatSessions();
-      const session = sessions.find(s => s.id === detail.sessionId);
+      const session = isCurrentMainChat ? activeChatSession : isCurrentMiniChat ? miniSessionRef.current
+        : loadChatSessions().find(s => s.id === detail.sessionId);
       if (!session) return;
+      if (!session.isMuted) playSound("receive");
+      if (isCurrentMainChat || isCurrentMiniChat) return;
 
       const chars = loadCharacters();
       const isGroup = detail.isGroup ?? !!session.isGroup;
@@ -2579,7 +2581,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
 
     window.addEventListener(CHAT_MESSAGE_NOTICE_EVENT, handler);
     return () => window.removeEventListener(CHAT_MESSAGE_NOTICE_EVENT, handler);
-  }, [activeApp, activeChatSession?.id, showMiniChat]);
+  }, [activeApp, activeChatSession, showMiniChat]);
 
   useEffect(() => {
     return () => {

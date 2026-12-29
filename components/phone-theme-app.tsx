@@ -16,6 +16,7 @@ import {
   Wallpaper,
 } from "lucide-react";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
+import { SoundSetting } from "@/components/settings/sound-setting";
 import { GlassIcon } from "@/components/ui/glass-icon";
 import { normalizeThemeProfile, resolveActiveIconSkins, DEFAULT_THEME_PROFILE, type ThemeProfile } from "@/lib/theme-types";
 import type { DesktopIconId, IconId } from "@/lib/desktop-config";
@@ -201,6 +202,7 @@ export function PhoneThemeApp({
   });
   const [showStatusBarAdjust, setShowStatusBarAdjust] = useState(false);
   const [systemBarShown, setSystemBarShown] = useState(() => typeof document !== "undefined" && readPwaDisplayPreference(document.cookie) === "standalone");
+  const [showSound, setShowSound] = useState(false);
   const [showTextAdjust, setShowTextAdjust] = useState(false);
   const [showThemeTransfer, setShowThemeTransfer] = useState(false);
   const [themeTransferBusy, setThemeTransferBusy] = useState(false);
@@ -362,6 +364,11 @@ export function PhoneThemeApp({
                     </span>
                   </button>
                 ))}
+                <button className="menu-item" type="button" onClick={() => setShowSound(true)}>
+                  <span className="card-icon card-icon-glass"><GlassIcon name="voice" /></span>
+                  <span className="menu-label appearance-menu-item-label">提示音</span>
+                  <span className="menu-right"><IconChevronRight /></span>
+                </button>
               </div>
             </div>
 
@@ -611,6 +618,12 @@ export function PhoneThemeApp({
               {"安卓部分浏览器不能全屏（底部被真实状态栏顶出屏幕）时调大：把整块画面上移、裁掉顶部状态栏占位，让底部栏回到屏幕内。调到刚好铺满即可（约等于真实状态栏高度）。iOS 能正常全屏，保持 0。"}
             </p>
           </div>
+        </ContentDialog>,
+        document.querySelector(".phone-shell") ?? document.body
+      )}
+      {showSound && createPortal(
+        <ContentDialog title="提示音" confirmLabel="确定" cancelLabel="" onConfirm={() => setShowSound(false)} onCancel={() => setShowSound(false)}>
+          <SoundSetting onNotice={onNotice} />
         </ContentDialog>,
         document.querySelector(".phone-shell") ?? document.body
       )}

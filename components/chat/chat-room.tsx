@@ -19,6 +19,7 @@ import { formatOfflineTurnXml as formatOfflineTurnXmlShared, buildOfflinePromptH
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "@/lib/chat-status-region";
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { sendBrowserNotification } from "@/lib/browser-notification";
+import { playSound } from "@/lib/sound-effects";
 import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
@@ -3433,6 +3434,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
                 mediaData: { pokeSender, pokeTarget },
             });
             setMessages(prev => [...prev, sysMsg]);
+            playSound("send");
             setPendingGenerate(true);
             return true;
         }
@@ -3449,6 +3451,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
             ...(mediaUrl ? { mediaUrl } : {}),
         });
         setMessages(prev => [...prev, newMsg]);
+        playSound("send");
         setPendingGenerate(true);
         return true;
     };
@@ -3973,6 +3976,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
             });
 
             setMessages(prev => [...prev, newMsg]);
+            playSound("send");
             if (diceOnly) {
                 const diceAside = pushChatMessage({
                     sessionId: session.id,
@@ -4149,6 +4153,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
         setShowStickerPanel(false);
         setRichModal(null);
         setPendingOfflineUserText(currentText);
+        if (currentText) playSound("send");
         offlineGenerationInputRef.current = currentText;
         setIsOfflineGenerating(true);
         offlineStreamAccumRef.current = "";

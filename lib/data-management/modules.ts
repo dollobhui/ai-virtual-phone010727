@@ -156,6 +156,8 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_widgets_v1",
           "ai_phone_diy_templates_v1",
           "ai_phone_theme_profile_v1",
+          "sound_settings_v1",
+          "sound_data_send_v1", "sound_data_receive_v1", "sound_data_ringtone_v1", "sound_data_keepalive_v1",
           "css-schemes-v1",
           "chat-app-custom-css",
           "music-custom-css",

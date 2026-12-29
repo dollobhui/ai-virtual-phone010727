@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { loadWeixinBots, loadKeepAlive, type WeixinBotConfig } from "./weixin-storage";
+import { loadSoundBlob, loadSoundConfig, SOUND_CHANGED_EVENT } from "./sound-effects";
 import { runBotLoop } from "./weixin-bridge";
 
 export type BotRunStatus = {
@@ -29,6 +30,8 @@ function broadcastStatus() {
 // ── 保活：Wake Lock + 静音音频 ───────────────────────────────
 let _wakeLock: WakeLockSentinel | null = null;
 let _keepAliveAudio: HTMLAudioElement | null = null;
+let silentUrl = "";
+let customUrl = "";
 
 let _keepAliveWanted = false; // 标记：想要保活但还没获得用户手势
 let _suspendedForCall = false; // 标记：因语音/视频通话临时暂停了保活
@@ -65,14 +68,28 @@ function ensureAudioCreated() {
         view.setInt16(44 + i * 2, i % 2 === 0 ? 1 : -1, true);
     }
     const blob = new Blob([buf], { type: "audio/wav" });
-    _keepAliveAudio.src = URL.createObjectURL(blob);
+    silentUrl = URL.createObjectURL(blob);
     _keepAliveAudio.loop = true;
-    _keepAliveAudio.volume = 0.01;
+    applyKeepAliveSound(true);
+}
+
+// Load the custom file only on creation or replacement, never on slider changes.
+function applyKeepAliveSound(fileChanged: boolean) {
+    if (!_keepAliveAudio) return;
+    const { name, volume } = loadSoundConfig("keepalive");
+    if (fileChanged) {
+        const blob = name ? loadSoundBlob("keepalive") : null;
+        if (customUrl) URL.revokeObjectURL(customUrl);
+        customUrl = blob ? URL.createObjectURL(blob) : "";
+    }
+    const src = volume > 0 && customUrl || silentUrl;
+    _keepAliveAudio.volume = src === silentUrl ? 0.01 : volume;
+    if (_keepAliveAudio.src !== src) _keepAliveAudio.src = src;
 }
 
 /** 用户触摸时尝试播放（浏览器要求音频必须在用户手势中启动） */
 function onUserGesture() {
-    if (!_keepAliveWanted || !_keepAliveAudio) return;
+    if (!_keepAliveWanted || _suspendedForCall || !_keepAliveAudio) return;
     _keepAliveAudio.play().then(() => {
         // 成功了，移除监听
         document.removeEventListener("touchstart", onUserGesture, true);
@@ -82,6 +99,7 @@ function onUserGesture() {
 
 async function startKeepAlive() {
     _keepAliveWanted = true;
+    if (_suspendedForCall) return;
 
     // Wake Lock
     try {
@@ -91,6 +109,7 @@ async function startKeepAlive() {
         }
     } catch {}
 
+    if (!_keepAliveWanted || _suspendedForCall) return;
     // 准备音频
     ensureAudioCreated();
 
@@ -109,7 +128,12 @@ function stopKeepAlive() {
     _wakeLock = null;
     if (_keepAliveAudio) {
         _keepAliveAudio.pause();
-        _keepAliveAudio.currentTime = 0;
+        _keepAliveAudio.removeAttribute("src");
+        _keepAliveAudio.load();
+        _keepAliveAudio = null;
+        URL.revokeObjectURL(silentUrl);
+        if (customUrl) URL.revokeObjectURL(customUrl);
+        silentUrl = customUrl = "";
     }
     document.removeEventListener("touchstart", onUserGesture, true);
     document.removeEventListener("click", onUserGesture, true);
@@ -214,8 +238,16 @@ export function useWeixinBridge() {
             const on = loadKeepAlive();
             if (on) startKeepAlive(); else stopKeepAlive();
         };
+        const onSound = (event: Event) => {
+            const detail = (event as CustomEvent).detail;
+            if (!_keepAliveWanted || detail?.kind !== "keepalive") return;
+            applyKeepAliveSound(detail.fileChanged);
+            if (_keepAliveAudio?.paused && !_suspendedForCall) onUserGesture();
+        };
+        window.addEventListener(SOUND_CHANGED_EVENT, onSound);
         window.addEventListener("weixin-config-changed", onCfg);
         return () => {
+            window.removeEventListener(SOUND_CHANGED_EVENT, onSound);
             window.removeEventListener("weixin-config-changed", onCfg);
             stopKeepAlive();
         };
