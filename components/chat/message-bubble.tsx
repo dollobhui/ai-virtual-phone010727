@@ -1,4 +1,5 @@
 "use client";
+import { LivePhoto } from "./live-photo";
 import { voiceHistoryText } from "@/lib/voice-expression";
 
 import { useState, useEffect, useCallback, useRef, useMemo, memo } from "react";
@@ -104,7 +105,7 @@ export const MessageBubble = memo(function MessageBubble({ msg, onUpdate, charNa
         case "app_card":
             return <AppCardBubble msg={msg} characterId={characterId} characterName={msg.senderName || charName} />;
         case "image":
-            return <ImageBubble msg={msg} onUpdate={onUpdate} characterId={characterId} />;
+            return <LivePhoto videoRef={msg.mediaData?.liveVideoRef}><ImageBubble msg={msg} onUpdate={onUpdate} characterId={characterId} /></LivePhoto>;
         case "location":
             return <LocationBubble msg={msg} />;
         case "poke":
@@ -2194,7 +2195,7 @@ function MusicShareBubble({ msg, onPlay }: { msg: ChatMessage; onPlay?: (title: 
             </div>
             <div className="chat-music-share-footer">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
-                <span>音乐</span>
+                <span>{msg.mediaData?.musicTogether ? "一起听 · 点击播放" : "音乐"}</span>
             </div>
         </div>
     );

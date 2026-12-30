@@ -1,6 +1,8 @@
 "use client";
+import { ScreenShareWindow } from "./chat/screen-share-window";
+import { getScreenShare, subscribeScreenShare } from "@/lib/screen-share";
 
-import { Component, memo, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
+import { Component, memo, useSyncExternalStore, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 
 import { updateStatusBarTone } from "@/lib/bg-tone";
 import { startDiaryEntryTimerService, stopDiaryEntryTimerService } from "@/lib/diary-entry-timer-service";
@@ -1075,6 +1077,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const [desktopReady, setDesktopReady] = useState(false);
   const [glassPaintPass, setGlassPaintPass] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const screenShareId = useSyncExternalStore(subscribeScreenShare, getScreenShare, () => null);
   const [activeApp, setActiveApp] = useState<DesktopIconId | null>(null);
   const [customApps, setCustomApps] = useState<InstalledCustomApp[]>([]);
   // 自定义 APP 桌面图标样式偏好（global = 忽略上传图标走全局效果）
@@ -2429,7 +2432,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
   const [showMiniChat, setShowMiniChat] = useState(false);
   const [miniSharePayload, setMiniSharePayload] = useState<ChatSharePayload | null>(null);
   const miniSessionRef = useRef<ChatSession | null>(null);
-  const handleMiniChatClose = useCallback(() => setShowMiniChat(false), []);
+  const handleMiniChatClose = useCallback(() => { setShowMiniChat(false); setMiniSharePayload(null); }, []);
   const handleMiniChatSessionChange = useCallback((session: ChatSession | null) => {
     miniSessionRef.current = session;
   }, []);
@@ -4160,6 +4163,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
               ref={shellRef}
               className={activeApp ? "phone-shell app-open-shell" : "phone-shell"}
               data-ui="phone-screen"
+              data-private={activeApp === "settings" ? "" : undefined}
               data-active-app={activeApp || ""}
               data-app={activeApp || ""}
               data-shadows={Number(draftTheme.cssOverrides["--desktop-global-shadow"] ?? (draftTheme.enableGlobalShadows ? "0.5" : "0")) > 0 ? "on" : "off"}
@@ -4453,9 +4457,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                 onControllerChange={handleMusicOverlayControllerChange}
               />
 
+              {screenShareId && <ScreenShareWindow key={screenShareId} sessionId={screenShareId} />}
               {/* Mini chat window — persists across music pages */}
               <MiniAppWindow
-                title="聊天"
+                title={miniSharePayload?.type === "music" && miniSharePayload.together ? "一起听 · 选择角色" : "聊天"}
                 visible={showMiniChat}
                 onClose={handleMiniChatClose}
                 onExpand={handleMiniChatExpand}

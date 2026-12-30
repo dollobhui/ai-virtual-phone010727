@@ -3361,17 +3361,20 @@
     z-index: 1;
     display: flex;
     justify-content: center;
-    gap: 14px;
-    padding: 12px 16px calc(26px + env(safe-area-inset-bottom, 0px));
+    gap: clamp(4px, 2vw, 12px);
+    padding: 12px 10px calc(26px + env(safe-area-inset-bottom, 0px));
     flex-shrink: 0;
 }
 
 .mp-social-btn {
     display: inline-flex;
+    justify-content: center;
+    white-space: nowrap;
+    min-width: 0;
     align-items: center;
     gap: 6px;
     height: 36px;
-    padding: 0 16px;
+    padding: 0 clamp(6px, 2.7vw, 16px);
     border-radius: 999px;
     border: 1px solid var(--c-music-surface-solid);
     background: var(--c-music-surface);
@@ -3383,6 +3386,10 @@
     -webkit-backdrop-filter: blur(10px);
     font-variant-numeric: tabular-nums;
     transition: transform 0.15s;
+}
+
+@media (max-width: 370px) {
+    .mp-social-btn { gap: 3px; padding: 0 6px; }
 }
 
 .mp-social-btn:active {

@@ -55,7 +55,7 @@ export function KeepsakeApp({ mode, onBack }: { mode: "booth" | "report"; onBack
       [`我和${character.name}的 ${year}`, 56],
       [`聊天 ${r.days} 天，共 ${r.total} 条消息`, 36],
       ["常说的词", 44], ...r.words.map(([w, n]): [string, number] => [`${w} × ${n}`, 32]),
-      ["聊天中播放或分享过的歌", 44], ...(r.songs.length ? r.songs.map(([s, n]): [string, number] => [`${s}（${n} 次）`, 32]) : [["还没有记录", 32] as [string, number]]),
+      ["一起听过、播放或分享过的歌", 44], ...(r.songs.length ? r.songs.map(([s, n]): [string, number] => [`${s}（${n} 次）`, 32]) : [["还没有记录", 32] as [string, number]]),
       ["重要时刻", 44], ...r.moments.map((m): [string, number] => [m, 30]),
     ];
     const { c, g } = canvas(120 + lines.reduce((s, [, size]) => s + size * 2, 0), "#e8e5de");

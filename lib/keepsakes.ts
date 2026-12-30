@@ -1,3 +1,4 @@
+import { loadListenHistory } from "./listen-together";
 import { loadChatSessions, loadChatMessages } from "./chat-storage";
 import { loadCapsules } from "./time-capsule";
 import { loadWishes } from "./wishlist";
@@ -23,6 +24,8 @@ export function buildReport(characterId: string, year: number) {
     }
   }
   const plays = new Map<string, number>();
+  const together = loadListenHistory().filter(e => e.characterId === characterId && inYear(e.at));
+  for (const e of together) plays.set(e.title, (plays.get(e.title) ?? 0) + 1);
   history.forEach((m, i) => {
     const next = history[i + 1];
     let title: string | undefined;
@@ -32,6 +35,8 @@ export function buildReport(characterId: string, year: number) {
     } else if (m.mediaType === "music_share" || m.mediaType === "music") {
       title = m.mediaData?.musicTitle;
     }
+    // 邀请卡和点歌通知可能对应同一次实际播放。
+    if (m.mediaData?.musicTogether || (title && together.some(e => e.title === title && Math.abs(e.at - Date.parse(m.createdAt)) < 60000))) return;
     if (title) plays.set(title, (plays.get(title) ?? 0) + 1);
   });
   const top = (m: Map<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);

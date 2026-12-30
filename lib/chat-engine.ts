@@ -2,6 +2,7 @@
 
 import { createSseJsonParser } from "./sse-json";
 import { maybeAppendShortcutCapability } from "./offline-shortcut-capability";
+import { listeningPrompt } from "./listen-together";
 import { applySulk, sulkDelay } from "./sulk";
 import { loadCharacters } from "./character-storage";
 import { buildScreenEffectPromptHint } from "./chat-screen-effects";
@@ -1951,6 +1952,8 @@ export async function buildChatPromptMessages(
     }
     if (!session.isGroup && resolvedAppId === "chat" && !isOfflineMode && !promptProfile?.output) {
         applySulk(character.id, historyForPrompt, llmMessages);
+        const listening = listeningPrompt(character.id);
+        if (listening) llmMessages.push({ role: "system", content: listening });
     }
     appendEmptyGenerateGuardMessage(llmMessages, config, historyForPrompt);
 

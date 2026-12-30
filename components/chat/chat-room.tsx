@@ -1,4 +1,13 @@
 "use client";
+import { Camera, ScreenShare, Eye, SquareCheck, Timer } from "lucide-react";
+import { setScreenShare } from "@/lib/screen-share";
+import { preparePhoto } from "@/lib/live-describe";
+import { CameraCapture } from "./camera-capture";
+import { PhoneInspectBanner, PhoneInspectDialog } from "./phone-inspect-dialog";
+import { PhotoTaskSheet } from "./photo-task-sheet";
+import { FocusDialog } from "./focus-companion";
+import { claimSongComment } from "@/lib/listen-together";
+import { ListenTogetherBar } from "./listen-together-bar";
 
 import { forwardRef, Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChatSession, ChatMessage, CHAT_APP_SETTINGS_UPDATED_EVENT, CHAT_INITIAL_VISIBLE_MESSAGE_COUNT, CHAT_LOAD_MORE_MESSAGE_COUNT, CHAT_REQUEST_REPLY_EVENT, loadChatAppSettings, loadChatMessages, loadChatContacts, loadChatSessions, saveChatSessions, pushChatMessage, updateChatMessage, deleteChatMessage, deleteChatMessagesFrom, deleteChatMessagesByIds, retractChatMessage, editChatMessage, updateMessageMediaData, replaceResponseBatchWithParts, replaceGroupResponseRound, isReadingDiscussMessage, isSystemInstructionMessage, createResponseBatchId, createResponseRoundId, getLatestStateValues, getLatestCharacterStateValues, compareChatMessages, isSessionStreamingEnabled } from "@/lib/chat-storage";
@@ -490,7 +499,7 @@ type PendingMessageJump = {
 };
 
 const TRANSIENT_MESSAGE_PREFIX = "ui-transient-";
-type RichModalKind = "photo" | "text_photo" | "red_packet" | "transfer" | "location" | "transfer_target" | "voice_msg" | "gift" | "system_instruction";
+type RichModalKind = "share_screen" | "camera" | "phone_inspect" | "photo_task" | "focus" | "photo" | "text_photo" | "red_packet" | "transfer" | "location" | "transfer_target" | "voice_msg" | "gift" | "system_instruction";
 type ChatTextInputHandle = {
     appendText: (text: string, options?: { focus?: boolean }) => void;
     clear: () => void;
@@ -727,6 +736,13 @@ const ChatTextInputBar = memo(forwardRef<ChatTextInputHandle, {
         { icon: <Clapperboard size={22} strokeWidth={1.5} color={theaterMode ? "var(--c-icon-active)" : "var(--c-text)"} />, label: "番外指令模式", active: theaterMode, onClick: onToggleTheaterMode },
         { icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--c-text)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" ry="2" /></svg>, label: "视频通话", onClick: onStartVideoCall },
         { icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--c-text)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="22" /></svg>, label: "语音通话", onClick: onStartVoiceCall },
+        ...(isGroup ? [] : [{ icon: <ScreenShare size={22} strokeWidth={1.5} color="var(--c-text)" />, label: "共享屏幕", onClick: () => onOpenRichModal("share_screen") }]),
+        { icon: <Camera size={22} strokeWidth={1.5} color="var(--c-text)" />, label: "拍照", onClick: () => onOpenRichModal("camera") },
+        ...(isGroup ? [] : [
+            { icon: <Eye size={22} strokeWidth={1.5} color="var(--c-text)" />, label: "查我手机", onClick: () => onOpenRichModal("phone_inspect") },
+            { icon: <SquareCheck size={22} strokeWidth={1.5} color="var(--c-text)" />, label: "拍照任务", onClick: () => onOpenRichModal("photo_task") },
+            { icon: <Timer size={22} strokeWidth={1.5} color="var(--c-text)" />, label: "专注陪伴", onClick: () => onOpenRichModal("focus") },
+        ]),
         { icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--c-text)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>, label: "红包", onClick: () => onOpenRichModal("red_packet") },
         { icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--c-text)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><text x="12" y="16" textAnchor="middle" fontSize="12" fill="var(--c-text)" stroke="none">¥</text></svg>, label: "转账", onClick: () => onOpenRichModal(isGroup ? "transfer_target" : "transfer") },
         { icon: <Gift size={22} strokeWidth={1.5} color="var(--c-text)" />, label: "礼物", onClick: () => onOpenRichModal("gift") },
@@ -2649,6 +2665,7 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
             let playedTitle = title;
             const { result: match, playUrl } = found;
             if (match.source === "local" && match.localTrack) {
+                claimSongComment(match.localTrack.id);
                 await musicBridge.playTrack(match.localTrack);
                 playedTitle = match.localTrack.title;
             } else if (match.source === "netease" && match.neteaseResult && playUrl) {
@@ -2656,6 +2673,7 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                 const detail = await getNeteaseSongDetail(r.id);
                 const lyrics = await getNeteaseLyrics(r.id);
                 playedTitle = detail?.name || r.name;
+                claimSongComment(`netease_${r.id}`);
                 await musicBridge.playTrack({
                     id: `netease_${r.id}`,
                     title: playedTitle,
@@ -6278,7 +6296,11 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
 	                onTogglePlusMenu={() => { setShowPlusMenu(!showPlusMenu); setShowEmojiPanel(false); setShowStickerPanel(false); }}
 	                onToggleTheaterMode={toggleTheaterMode}
 	                onCloseTheaterMode={closeTheaterMode}
-	                onOpenRichModal={(modal) => { setShowPlusMenu(false); setRichModal(modal); }}
+	                onOpenRichModal={(modal) => {
+                    setShowPlusMenu(false);
+                    if (modal === "share_screen") { setScreenShare(session.id); return; }
+                    setRichModal(modal);
+                }}
                 onOpenCustomPlusAction={handleOpenCustomPlusAction}
                 onStartVideoCall={() => { cancelFollowUp(session.id); setShowPlusMenu(false); setCallInitiator("user"); setShowVideoCall(true); }}
                 onStartVoiceCall={() => { cancelFollowUp(session.id); setShowPlusMenu(false); setCallInitiator("user"); setShowVoiceCall(true); }}
@@ -6427,6 +6449,22 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                     onClose={() => setRichModal(null)}
                 />
             )}
+            {active && !session.isGroup && <>
+                <PhoneInspectBanner sessionId={session.id} onClick={() => setRichModal("phone_inspect")} />
+                {richModal === "phone_inspect" && <PhoneInspectDialog sessionId={session.id} onClose={() => setRichModal(null)} />}
+                {richModal === "photo_task" && <PhotoTaskSheet sessionId={session.id} onClose={() => setRichModal(null)} />}
+                {richModal === "focus" && <FocusDialog sessionId={session.id} onClose={() => setRichModal(null)} />}
+            </>}
+            {active && richModal === "camera" && <CameraCapture onClose={() => setRichModal(null)} onSend={async ([shot]) => {
+                if (!shot || !ensureGroupSpeakPermission() || isGenerating) { showChatToast("请稍后再试"); return; }
+                setRichModal(null);
+                if (shot.video) showChatToast("正在处理实况…");
+                try {
+                    const id = session.isGroup ? session.participantIds?.[0] : session.contactId;
+                    const data = await preparePhoto(id || "", shot);
+                    sendRichMessage("image", data, "", shot.image);
+                } catch { showChatToast("照片发送失败，请检查存储空间"); }
+            }} />}
             {richModal === "photo" && (
                 <PhotoInputModal
                     onSend={(desc, imageDataUrl) => { setRichModal(null); sendRichMessage("image", { label: desc }, "", imageDataUrl); }}
@@ -6761,6 +6799,10 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
             {/* 单聊语音/视频通话：内联挂载（而非提前 return），使缩小为悬浮窗时通话组件
                 不被卸载，计时/字幕等状态得以保留；组件内部依据 minimized 决定渲染
                 全屏界面还是左侧悬浮窗 */}
+            {active && !session.isGroup && character && !offlineMode && !showVoiceCall && !showVideoCall && (
+                <ListenTogetherBar key={character.id} characterId={character.id} name={character.name} avatar={character.avatar ?? undefined}
+                    onSongChange={() => { if (!isGenerating && !isGeneratingRef.current) void triggerReply(); }} />
+            )}
             {showVoiceCall && character && (
                 <VoiceCallScreen
                     session={session}

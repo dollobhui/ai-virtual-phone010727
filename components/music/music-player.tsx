@@ -2,6 +2,8 @@
 // Two visual states: cover (ambient flowing background) and glow lyrics.
 // A vinyl mode is kept as a switchable style for nostalgia.
 "use client";
+import { parseTimedLyrics } from "@/lib/music-storage";
+import { Music2 } from "lucide-react";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMusicPlayer, type PlayMode } from "@/lib/music-context";
@@ -230,22 +232,7 @@ export default function MusicPlayer() {
     const lyricsContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const lrc = player.currentTrack?.lyrics || "";
-        if (!lrc) {
-            parsedLyrics.current = [];
-            return;
-        }
-        const lines: { time: number; text: string }[] = [];
-        for (const line of lrc.split("\n")) {
-            const match = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
-            if (match) {
-                const mins = parseInt(match[1], 10);
-                const secs = parseFloat(match[2]);
-                lines.push({ time: mins * 60 + secs, text: match[3].trim() });
-            }
-        }
-        lines.sort((a, b) => a.time - b.time);
-        parsedLyrics.current = lines;
+        parsedLyrics.current = parseTimedLyrics(player.currentTrack?.lyrics || "");
     }, [player.currentTrack?.lyrics]);
 
     useEffect(() => {
@@ -332,6 +319,14 @@ export default function MusicPlayer() {
             detail: { share: { type: "music", title: player.currentTrack.title, artist: player.currentTrack.artist } },
         }));
     }, [player.currentTrack]);
+
+    const openListenTogether = () => {
+        const track = player.currentTrack;
+        if (!track) return;
+        window.dispatchEvent(new CustomEvent("open-mini-chat", {
+            detail: { share: { type: "music", title: track.title, artist: track.artist, together: true } },
+        }));
+    };
 
     const openMiniChat = useCallback(() => {
         window.dispatchEvent(new CustomEvent("open-mini-chat"));
@@ -648,6 +643,10 @@ export default function MusicPlayer() {
                         <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
                     </svg>
                     <span>分享</span>
+                </button>
+                <button type="button" className="mp-social-btn" onClick={openListenTogether}>
+                    <Music2 size={15} strokeWidth={1.6} aria-hidden />
+                    <span>一起听</span>
                 </button>
             </div>
 

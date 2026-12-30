@@ -1,5 +1,6 @@
 export type MusicChatSharePayload = {
     type: "music";
+    together?: boolean;
     title: string;
     artist: string;
 };

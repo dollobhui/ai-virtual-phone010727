@@ -93,6 +93,8 @@ export type MemoryWriteRequest = {
 };
 
 export type ToolExecutionContext = {
+    // 查手机专用。每一步单独确认，并锁定执行来源，避免同名工具回退。
+    authorizeStep?: (call: ToolCall, hint: ToolExecutionHint) => Promise<ToolExecutionHint | null>;
     appId?: string;
     sessionId?: string;
     characterId?: string;
@@ -445,9 +447,9 @@ export async function executeToolCalls(toolCalls: ToolCall[], context?: ToolExec
     return Promise.all(toolCalls.map(call => executeSingleToolCall(call, context, { depth: 0 })));
 }
 
-type ToolExecutionHint = {
+export type ToolExecutionHint = {
     depth: number;
-    toolType?: CompositeToolStep["toolType"];
+    toolType?: CompositeToolStep["toolType"] | "custom_app";
     toolId?: string;
     serverId?: string;
 };
@@ -471,6 +473,14 @@ async function executeSingleToolCall(
     hint: ToolExecutionHint,
 ): Promise<ToolResult> {
     throwIfAborted(context?.signal);
+    if (context?.authorizeStep) {
+        const approved = await context.authorizeStep(call, hint);
+        if (!approved?.toolType || approved.toolType === "auto" || approved.toolType === "script") {
+            return { name: call.name, success: false, error: "未获本次授权" };
+        }
+        hint = approved;
+        throwIfAborted(context.signal);
+    }
     const preferredType = hint.toolType && hint.toolType !== "auto" && hint.toolType !== "script" ? hint.toolType : undefined;
     const restTools = loadRestTools();
     const restPackages = loadRestToolPackages();
@@ -522,6 +532,7 @@ async function executeSingleToolCall(
     };
     const tryCustomApp = () => executeCustomAppToolCall(call, context, nameMacroContext);
 
+    if (preferredType === "custom_app") return await tryCustomApp() || { name: call.name, success: false, error: "动作未找到" };
     if (preferredType === "internal") {
         const result = await tryInternal();
         return result || { name: call.name, success: false, error: "动作未找到" };
@@ -713,6 +724,7 @@ async function executeCompositeTool(
             const stepArgs = renderCompositeArgs(step.argsTemplate, scope);
             let result: ToolResult;
             if (step.toolType === "script") {
+                if (context?.authorizeStep) throw new Error("查手机不执行任意脚本步骤");
                 result = await executeCompositeScriptStep(tool, step, stepArgs, scope);
             } else {
                 if (!step.toolName?.trim()) throw new Error(`步骤 ${index + 1} 缺少 toolName`);

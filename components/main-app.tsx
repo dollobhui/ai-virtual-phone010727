@@ -1,4 +1,6 @@
 "use client";
+import { FocusHost } from "./chat/focus-companion";
+import { InspectHost } from "./chat/phone-inspect-dialog";
 
 import { useEffect, useState } from "react";
 import { preload } from "react-dom";
@@ -14,6 +16,7 @@ import { MediaMaintenanceScheduler } from "@/components/media-maintenance-schedu
 import { DesktopShell, setDesktopFont } from "./desktop-shell";
 import { OfflinePushRevampAnnouncement } from "./offline-push-revamp-announcement";
 import { SplashAnimation } from "./splash-animation";
+import { ListenHost } from "./music/listen-host";
 import { MusicProvider } from "@/lib/music-context";
 import { hydrateKvDb, isKvHydrated } from "@/lib/kv-db";
 import { collectDesktopAssetIds, getThemeAssetMap, readThemeProfile } from "@/lib/theme-storage";
@@ -201,6 +204,9 @@ export function MainApp() {
               initialThemeAssets={preparedDesktopTheme?.assets}
             />
             <OfflinePushRevampAnnouncement />
+            <ListenHost />
+            <FocusHost />
+            <InspectHost />
             <HolidayCardHost />
             <PromiseAsk />
             <CloudBackupScheduler />

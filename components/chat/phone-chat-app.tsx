@@ -1,4 +1,6 @@
 "use client";
+import { setListeners } from "@/lib/listen-together";
+import { getMusicControlBridge } from "@/lib/music-control-bridge";
 
 import { memo, useState, useEffect, useRef } from "react";
 import { ChatMessageList } from "./chat-message-list";
@@ -167,15 +169,25 @@ export const PhoneChatApp = memo(function PhoneChatApp({ visible = true, onClose
     const handleSelectContact = (sess: ChatSession | null) => {
         if (sharePayload && sess) {
             if (sharePayload.type === "music") {
+                const together = sharePayload.together;
+                if (together && sess.isGroup) {
+                    window.alert("请选一位单聊角色。想邀请多人，请去音乐首页打开「一起听」里的「一群人听」。");
+                    return;
+                }
+                const track = together ? getMusicControlBridge()?.getState().currentTrack : null;
+                if (together && !track) { onShareDone?.(); return; }
+                const { title, artist } = track ?? sharePayload;
+                if (together) setListeners([sess.contactId]);
                 pushChatMessage({
                     sessionId: sess.id,
                     role: "user",
                     content: "",
                     mediaType: "music_share",
                     mediaData: {
-                        musicTitle: sharePayload.title,
-                        musicArtist: sharePayload.artist,
-                        label: `${sharePayload.title} - ${sharePayload.artist}`,
+                        musicTitle: title,
+                        musicArtist: artist,
+                        musicTogether: together,
+                        label: `${title} - ${artist}`,
                     },
                 });
             } else {
@@ -244,7 +256,7 @@ export const PhoneChatApp = memo(function PhoneChatApp({ visible = true, onClose
             {chatAppCSS && <SessionCustomCSS css={chatAppCSS} scope=".chat-app" />}
             {/* The Main Content Area */}
             <div className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
-                {activeTab === "messages" && <ChatMessageList onCloseApp={onClose} activeSession={activeSession} onSelectSession={(session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
+                {activeTab === "messages" && <ChatMessageList onCloseApp={onClose} activeSession={activeSession} onSelectSession={sharePayload?.type === "music" && sharePayload.together ? handleSelectContact : (session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
                 {activeTab === "contacts" && (
                     <ChatContactsList
                         onCloseApp={onClose}
