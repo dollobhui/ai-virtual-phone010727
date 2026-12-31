@@ -2,6 +2,10 @@
 
 // 手记移植自 weiguzhi1112/float @ 0248b091 (AGPL-3.0-only)，保留本项目的原日记入口。
 
+// 信箱移植自 weiguzhi1112/float @ c158e619 (AGPL-3.0-only)
+import { LettersApp } from "./letters-app";
+import { useLetters } from "@/lib/letters";
+import { loadCharacters } from "@/lib/character-storage";
 import { loadSulk, setSulkEnabled } from "@/lib/sulk";
 import { MoodPanel } from "./mood-panel";
 import { ExchangeDiaryApp } from "./exchange-diary-app";
@@ -10,7 +14,7 @@ import { TimeCapsuleApp } from "./time-capsule-app";
 import { useState } from "react";
 import { HolidayCardApp } from "@/components/holiday-cards";
 import { KeepsakeApp } from "./keepsake-apps";
-import { BookOpenText, Camera, BarChart3, ChevronLeft, ChevronRight, Gift, Hourglass, ListChecks, NotebookPen } from "lucide-react";
+import { BookOpenText, Mail, Camera, BarChart3, ChevronLeft, ChevronRight, Gift, Hourglass, ListChecks, NotebookPen } from "lucide-react";
 
 import { DiaryEntriesApp } from "./diary-entries-app";
 
@@ -19,9 +23,10 @@ type DiaryAppProps = {
   onNotice?: (message: string) => void;
 };
 
-type DiaryView = "exchange" | "wishlist" | "capsule" | "booth" | "report" | "holiday" | "home" | "entries";
+type DiaryView = "letters" | "exchange" | "wishlist" | "capsule" | "booth" | "report" | "holiday" | "home" | "entries";
 
 const ENTRIES = [
+  { view: "letters", label: "信箱", hint: "给每个人单独写信", Icon: Mail },
   { view: "exchange", label: "交换日记", hint: "一人一篇，轮流写", Icon: NotebookPen },
   { view: "capsule", label: "时间胶囊", hint: "各写一封信，到期再拆", Icon: Hourglass },
   { view: "wishlist", label: "愿望清单", hint: "聊天里说过的“下次”", Icon: ListChecks },
@@ -34,6 +39,8 @@ export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
   const [view, setView] = useState<DiaryView>("home");
   const [sulkOn, setSulkOn] = useState(() => loadSulk().enabled);
   const now = new Date();
+  const letters = useLetters();
+  if (view === "letters") return <LettersApp onBack={() => setView("home")} />;
 
   if (view === "exchange") {
     return <ExchangeDiaryApp onBack={() => setView("home")} />;
@@ -59,6 +66,8 @@ export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
     return <DiaryEntriesApp onBack={() => setView("home")} onNotice={onNotice} />;
   }
 
+  const ids = new Set(loadCharacters().map(c => c.id));
+  const unread = letters.filter(l => l.unread && ids.has(l.characterId)).length;
   return (
     <section className="diary-app">
       <header className="diary-app-header">
@@ -88,7 +97,7 @@ export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
           {ENTRIES.map(({ view: target, label, hint, Icon }) => (
             <button type="button" key={target} onClick={() => setView(target)}>
               <Icon size={20} strokeWidth={1.4} />
-              <span><b>{label}</b><small>{hint}</small></span>
+              <span><b>{label}</b><small>{target === "letters" && unread ? `${unread} 封新回信` : hint}</small></span>
               <ChevronRight size={16} strokeWidth={1.4} />
             </button>
           ))}

@@ -4,7 +4,7 @@ import { loadCharacters } from "@/lib/character-storage";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { WaxSeal, waxFor } from "./envelope";
 
-const PAGES: Record<string, [number, string]> = { 交换日记: [1, "Diary"], 时间胶囊: [2, "Time Capsule"], 愿望清单: [3, "Wish List"], 合照机: [4, "Photo Booth"], 节日卡片: [5, "Holiday"], 关系年报: [6, "Annual"] };
+const PAGES: Record<string, [number, string]> = { 交换日记: [1, "Diary"], 时间胶囊: [2, "Time Capsule"], 愿望清单: [3, "Wish List"], 合照机: [4, "Photo Booth"], 节日卡片: [5, "Holiday"], 关系年报: [6, "Annual"], 信箱: [7, "Letters"] };
 
 export function Desk({ title, hint, onBack, children }: { title: string; hint: string; onBack: () => void; children: ReactNode }) {
   const [no, en] = PAGES[title] ?? [0, title];
