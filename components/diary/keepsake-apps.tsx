@@ -27,8 +27,13 @@ export function KeepsakeApp({ mode, onBack }: { mode: "booth" | "report"; onBack
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const character = characters.find(c => c.id === id);
-  const year = new Date().getFullYear();
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [month, setMonth] = useState<number | null>(null);
+  function resetReport() {
+    setMonth(null); setImage(""); setMemory(""); setStatus("");
+  }
   const stats = useMemo(() => mode === "report" && id ? buildReport(id, year) : null, [mode, id, year]);
+  const peak = Math.max(1, ...(stats?.months ?? []));
   const [album, setAlbum] = useState<AlbumItem[]>([]);
   const [photo, setPhoto] = useState<AlbumItem>();
   useEffect(() => {
@@ -50,10 +55,11 @@ export function KeepsakeApp({ mode, onBack }: { mode: "booth" | "report"; onBack
   async function report() {
     if (!character || !stats) return;
     const r = stats;
-    if (!r.total) throw new Error("今年还没有和这个角色的聊天记录");
+    if (!r.total && !r.songCount && !r.moments.length) throw new Error(`${year} 年还没有记录`);
     const lines: [string, number][] = [
       [`我和${character.name}的 ${year}`, 56],
       [`聊天 ${r.days} 天，共 ${r.total} 条消息`, 36],
+      ["每月消息数", 44], ...[0, 6].map(i => [r.months.slice(i, i + 6).map((n, j) => `${i+j+1}月 ${n}`).join("   "), 30] as [string, number]),
       ["常说的词", 44], ...r.words.map(([w, n]): [string, number] => [`${w} × ${n}`, 32]),
       ["一起听过、播放或分享过的歌", 44], ...(r.songs.length ? r.songs.map(([s, n]): [string, number] => [`${s}（${n} 次）`, 32]) : [["还没有记录", 32] as [string, number]]),
       ["重要时刻", 44], ...r.moments.map((m): [string, number] => [m, 30]),
@@ -80,10 +86,37 @@ export function KeepsakeApp({ mode, onBack }: { mode: "booth" | "report"; onBack
 
   return (
     <Desk title={mode === "booth" ? "合照机" : "关系年报"} hint={mode === "booth" ? "和 TA 拍一张大头贴" : "这一年聊过、听过的"} onBack={onBack}>
-        <Who value={id} disabled={busy} onChange={v => { setId(v); setImage(""); setPhoto(undefined); setAlbum([]); setStatus(""); }} />
-        {stats && <div className="env-card env-stats">
+        <Who value={id} disabled={busy} onChange={v => { setId(v); resetReport(); setYear(new Date().getFullYear()); setPhoto(undefined); setAlbum([]); }} />
+        {stats && <>
+        <Chips label="年报年份" options={stats.years.map(String)} value={[String(year)]} onPick={v => { if (+v !== year) { resetReport(); setYear(+v); } }} />
+        <div className="env-card env-stats">
           <span><b>{stats.days}</b>聊天天数</span><span><b>{stats.total}</b>条消息</span><span><b>{stats.songCount}</b>首歌</span>
+        </div>
+        <div className="env-card">
+          <p><b>{year} 的十二个月</b> {month !== null && <small>{month + 1} 月 · {stats.months[month]} 条</small>}</p>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 110 }}>
+            {stats.months.map((n, i) => <button type="button" onClick={() => setMonth(i)} aria-pressed={month === i} aria-label={`${i + 1} 月 ${n} 条`} style={{ flex: 1, padding: 0, minWidth: 0, border: 0, background: "transparent", color: month === i ? "#9e2b2f" : "inherit", textAlign: "center" }}>
+              <span style={{ display: "block", height: Math.round(n / peak * 90), background: n === peak ? "#9e2b2f" : "#b7a98f" }} />
+              <small>{i + 1}</small>
+            </button>)}
+          </div>
+        </div>
+        {stats.words.length > 0 && <div className="env-card">
+          <p><b>常说的词</b></p>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 12 }}>
+            {stats.words.map(([w, n]) => <span key={w} style={{ overflowWrap: "anywhere", fontSize: 13 + Math.round(n / stats.words[0][1] * 17) }}>{w}<small> {n}</small></span>)}
+          </div>
         </div>}
+        {stats.songs.length > 0 && <div className="env-card">
+          <p><b>一起听过、播放或分享过的歌</b></p>
+          {stats.songs.map(([s, n], i) => <p key={s}>{i + 1}. {s}<small>（{n} 次）</small></p>)}
+        </div>}
+        {stats.moments.length > 0 && <div className="env-card">
+          <p><b>重要时刻</b></p>
+          {stats.moments.map((m, i) => <p key={i} style={{ borderLeft: "2px solid #9e2b2f", paddingLeft: 10 }}>{m}</p>)}
+        </div>}
+
+        </>}
         {mode === "booth" && <div className="ks-collage"><b>Together</b></div>}
         {mode === "booth" && <div className="env-desk">
           <span className="env-hint">相框</span>
