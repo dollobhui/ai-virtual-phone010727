@@ -21,7 +21,7 @@ export async function runKeepsakeTool(name: string, args: Record<string, unknown
         return { text: `拍好了“${pose}”合照，${saved ? "已存进相册" : "相册保存失败"}`, image: item.url };
     }
     if (tool.id === "keepsake_report") {
-        const year = new Date().getFullYear(), r = buildReport(characterId, year);
+        const year = new Date().getFullYear(), r = await buildReport(characterId, year);
         const text = `${year} 年聊天 ${r.days} 天、${r.total} 条；常说：${r.words.map(w => w[0]).join("、")}；${r.moments.join("；")}`;
         if (action === "记忆") await remember(characterId, `report_${year}`, text);
         return { text: action === "记忆" ? "已记入记忆" : text };

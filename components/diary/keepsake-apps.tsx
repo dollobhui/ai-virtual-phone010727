@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadAlbum, removeAlbumItem, type AlbumItem } from "@/lib/character-album";
 import { Chips, Desk, Who } from "./desk";
 import { loadCharacters } from "@/lib/character-storage";
 import { FRAMES, POSES, STICKERS, W, canvas, takePhoto } from "@/lib/photo-booth";
 import { remember } from "@/lib/keepsake-items";
-import { buildReport } from "@/lib/keepsakes";
+import { buildReport, reportHistory } from "@/lib/keepsakes";
 
 async function share(url: string, name: string) {
   const file = new File([await (await fetch(url)).blob()], name, { type: "image/jpeg" });
@@ -32,7 +32,28 @@ export function KeepsakeApp({ mode, onBack }: { mode: "booth" | "report"; onBack
   function resetReport() {
     setMonth(null); setImage(""); setMemory(""); setStatus("");
   }
-  const stats = useMemo(() => mode === "report" && id ? buildReport(id, year) : null, [mode, id, year]);
+  const history = useRef<{ id: string; rows: ReturnType<typeof reportHistory> } | null>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof buildReport>>>();
+  const [failed, setFailed] = useState(false);
+  const selected = result?.characterId === id ? result : undefined;
+  const stats = selected?.year === year ? selected : undefined;
+  useEffect(() => {
+    if (mode !== "report" || !id) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setFailed(false);
+    async function calculate() {
+      try {
+        if (history.current?.id !== id) history.current = { id, rows: reportHistory(id) };
+        const next = await buildReport(id, year, history.current.rows, signal);
+        if (!signal.aborted) setResult(next);
+      } catch {
+        if (!signal.aborted) setFailed(true);
+      }
+    }
+    const timer = setTimeout(calculate, 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [mode, id, year]);
   const peak = Math.max(1, ...(stats?.months ?? []));
   const [album, setAlbum] = useState<AlbumItem[]>([]);
   const [photo, setPhoto] = useState<AlbumItem>();
@@ -87,8 +108,9 @@ export function KeepsakeApp({ mode, onBack }: { mode: "booth" | "report"; onBack
   return (
     <Desk title={mode === "booth" ? "合照机" : "关系年报"} hint={mode === "booth" ? "和 TA 拍一张大头贴" : "这一年聊过、听过的"} onBack={onBack}>
         <Who value={id} disabled={busy} onChange={v => { setId(v); resetReport(); setYear(new Date().getFullYear()); setPhoto(undefined); setAlbum([]); }} />
+        {selected && <Chips label="年报年份" options={selected.years.map(String)} value={[String(year)]} onPick={v => { if (+v !== year) { resetReport(); setYear(+v); } }} />}
+        {mode === "report" && id && !stats && <p role="status">{failed ? "年报读取失败，请切换年份或角色重试" : `正在整理 ${year} 年的记录…`}</p>}
         {stats && <>
-        <Chips label="年报年份" options={stats.years.map(String)} value={[String(year)]} onPick={v => { if (+v !== year) { resetReport(); setYear(+v); } }} />
         <div className="env-card env-stats">
           <span><b>{stats.days}</b>聊天天数</span><span><b>{stats.total}</b>条消息</span><span><b>{stats.songCount}</b>首歌</span>
         </div>
@@ -127,7 +149,7 @@ export function KeepsakeApp({ mode, onBack }: { mode: "booth" | "report"; onBack
           <Chips label="贴纸" options={STICKERS} value={stickers} onPick={s => setStickers(v => v.includes(s) ? v.filter(x => x !== s) : [...v, s])} />
           <input placeholder="我的外貌（如：短发、戴眼镜）" value={me} onChange={e => setMe(e.target.value)} />
         </div>}
-        <button type="button" className="env-btn" disabled={busy || !character} onClick={run}>{busy ? "生成中…" : mode === "booth" ? "拍一张" : "生成年报"}</button>
+        <button type="button" className="env-btn" disabled={busy || !character || (mode === "report" && !stats)} onClick={run}>{busy ? "生成中…" : mode === "booth" ? "拍一张" : "生成年报"}</button>
         {album.length > 0 && <div className="env-chips" aria-label="合照相册">
           {album.map(item => <button key={item.id} type="button" disabled={busy} aria-pressed={photo?.id === item.id}
             onClick={() => { setImage(item.url); setPhoto(item); setStatus(""); }}>

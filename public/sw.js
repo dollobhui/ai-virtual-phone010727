@@ -3,7 +3,7 @@ const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 const PRECACHE_URLS = [
-  "/",
+  new Request("/", { cache: "reload" }),
   "/manifest.json",
   "/icon-192.png",
   "/icon-512.png",
@@ -22,13 +22,12 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => !key.startsWith(CACHE_VERSION))
+          .filter((key) => /^ai-phone-pwa-v\d+-(static|runtime)$/.test(key) && !key.startsWith(CACHE_VERSION + "-"))
           .map((key) => caches.delete(key))
       ))
-      // 刷新预缓存的 "/" 快照：它是离线导航的最终兜底，若停留在旧部署版本，
-      // 引用的旧 hash CSS/JS 已 404，会渲染出无样式页面（文字堆在左上角）。
-      .then(() => caches.open(STATIC_CACHE))
-      .then((cache) => cache.add(new Request("/", { cache: "reload" })).catch(() => {}))
+      // The home page now has one snapshot, refreshed on install and successful navigation.
+      .then(() => caches.open(RUNTIME_CACHE))
+      .then((cache) => cache.delete("/"))
       .then(() => self.clients.claim())
   );
 });
@@ -43,18 +42,24 @@ function isCacheableRequest(request) {
 }
 
 async function networkFirst(request) {
-  const cache = await caches.open(RUNTIME_CACHE);
+  const home = request.url === self.location.origin + "/";
+  let response;
   try {
-    const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
-    return response;
+    response = await fetch(request, { cache: "no-cache" });
   } catch (error) {
-    const cached = await cache.match(request);
+    const cached = !home && await (await caches.open(RUNTIME_CACHE)).match(request);
     if (cached) return cached;
-    const fallback = await caches.match("/");
+    const fallback = await (await caches.open(STATIC_CACHE)).match("/");
     if (fallback) return fallback;
     throw error;
   }
+  if (response.ok && !response.redirected) {
+    try {
+      const cache = await caches.open(home ? STATIC_CACHE : RUNTIME_CACHE);
+      await cache.put(home ? "/" : request, response.clone());
+    } catch { /* A full cache must not hide a successful navigation. */ }
+  }
+  return response;
 }
 
 // 静态资源（字体/图片/脚本/样式/模型）用 cache-first：命中缓存直接返回，
