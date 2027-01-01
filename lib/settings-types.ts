@@ -182,6 +182,13 @@ export type ImageGenerationProvider = "openai" | "novelai";
 
 export type ImageGenerationRequestMode = "server" | "direct";
 
+export type ImageStyle = {
+    id: string;
+    name: string;
+    extraPrompt: string;
+    negativePrompt: string;
+};
+
 export type OpenAiImagePreset = {
     id: string;
     name: string;
@@ -238,6 +245,8 @@ export type ImageGenerationSettings = {
     size: string;
     quality: string;
     extraPrompt: string;
+    imageStyles?: ImageStyle[];
+    activeStyleId?: string;
     openaiPresets?: OpenAiImagePreset[];
     activeOpenAiPresetId?: string;
     // NovelAI 模式配置

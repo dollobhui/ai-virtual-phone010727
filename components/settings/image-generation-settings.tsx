@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { AlertCircle, Camera, ChevronDown, Image, Info, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
-import type { ImageGenerationSettings as ImageGenerationSettingsType, NovelAiPreset, OpenAiImagePreset } from "@/lib/settings-types";
+import type { ImageGenerationSettings as ImageGenerationSettingsType, NovelAiPreset, OpenAiImagePreset, ImageStyle } from "@/lib/settings-types";
 import {
     DEFAULT_IMAGE_GENERATION_SETTINGS,
+    normalizeImageGenerationSettings,
     DEFAULT_NOVELAI_PRESET,
     loadImageGenerationSettings,
     saveImageGenerationSettings,
@@ -31,30 +32,6 @@ import {
 const SIZE_OPTIONS = ["auto", "1024x1024", "1024x1536", "1536x1024"];
 const QUALITY_OPTIONS = ["auto", "low", "medium", "high"];
 
-// Some relay APIs (e.g. dzzi 的 gpt-image-2) ignore the `size` param and pick
-// their own aspect ratio. As a fallback we append a natural-language ratio hint
-// to the prompt, which these models DO respect. The marker lets us replace the
-// previously-appended hint instead of stacking them when the size changes.
-const RATIO_HINT_MARKER = "【画面比例】";
-const SIZE_RATIO_HINTS: Record<string, string> = {
-    "1024x1024": "正方形 1:1 构图，square 1:1 composition",
-    "1024x1536": "竖向 2:3 构图，vertical portrait composition",
-    "1536x1024": "横向 3:2 构图，horizontal landscape composition",
-};
-
-// Remove any auto-appended ratio hint line(s), preserving the user's own text.
-function stripRatioHint(text: string): string {
-    return text.replace(new RegExp(`\\s*${RATIO_HINT_MARKER}[^\\n]*`, "g"), "").replace(/\s+$/, "");
-}
-
-// Return the prompt with the ratio hint for `size` appended (replacing any
-// previous hint). `auto` strips the hint entirely.
-function withRatioHint(extraPrompt: string, size: string): string {
-    const base = stripRatioHint(extraPrompt);
-    const hint = SIZE_RATIO_HINTS[size];
-    if (!hint) return base;
-    return base ? `${base}\n${RATIO_HINT_MARKER}${hint}` : `${RATIO_HINT_MARKER}${hint}`;
-}
 const IMAGE_HOSTING_PROVIDER_OPTIONS = [
     { value: "none", label: "不使用图床" },
     { value: "imgbb", label: "ImgBB" },
@@ -64,7 +41,7 @@ const imageGenerationIconStyle = { "--icon-color": "#0EA5E9" } as CSSProperties;
 type Status = { success: boolean; message: string };
 
 export function ImageGenerationSettings() {
-    const [settings, setSettings] = useState<ImageGenerationSettingsType>(DEFAULT_IMAGE_GENERATION_SETTINGS);
+    const [settings, setSettings] = useState<ImageGenerationSettingsType>(() => normalizeImageGenerationSettings(DEFAULT_IMAGE_GENERATION_SETTINGS));
     const [characters, setCharacters] = useState<Character[]>([]);
     const [referencePreviews, setReferencePreviews] = useState<Record<string, string>>({});
     const [models, setModels] = useState<string[]>([]);
@@ -77,36 +54,16 @@ export function ImageGenerationSettings() {
     const [testPreviewUrl, setTestPreviewUrl] = useState<string | null>(null);
     const [pendingDeletePresetId, setPendingDeletePresetId] = useState<string | null>(null);
     const [pendingDeleteOpenAiPresetId, setPendingDeleteOpenAiPresetId] = useState<string | null>(null);
-    const openaiPresets = useMemo<OpenAiImagePreset[]>(() => (
-        settings.openaiPresets?.length ? settings.openaiPresets : [{
-            id: "preset_openai_default",
-            name: "默认方案",
-            requestMode: settings.requestMode,
-            apiKey: settings.apiKey,
-            baseUrl: settings.baseUrl,
-            model: settings.model,
-            size: settings.size,
-            quality: settings.quality,
-            extraPrompt: settings.extraPrompt,
-        }]
-    ), [settings]);
-    const activeOpenAiPresetId = settings.activeOpenAiPresetId && openaiPresets.some(p => p.id === settings.activeOpenAiPresetId)
-        ? settings.activeOpenAiPresetId
-        : openaiPresets[0].id;
-    const activeOpenAiPreset = openaiPresets.find(p => p.id === activeOpenAiPresetId) || openaiPresets[0];
+    const [editor, setEditor] = useState<"site" | "style" | null>(null);
+    const [deleteStyle, setDeleteStyle] = useState(false);
+    const openaiPresets = settings.openaiPresets!;
+    const activeOpenAiPreset = openaiPresets.find(p => p.id === settings.activeOpenAiPresetId) || openaiPresets[0];
+    const activeOpenAiPresetId = activeOpenAiPreset.id;
+    const styles = settings.imageStyles!;
+    const style = styles.find(p => p.id === settings.activeStyleId) || styles[0];
 
     useEffect(() => {
-        // Sync the ratio hint to the saved size on load, so the hint is present
-        // by default (not only after the user manually switches the size).
-        const loaded = loadImageGenerationSettings();
-        const syncedExtra = withRatioHint(loaded.extraPrompt, loaded.size);
-        if (syncedExtra !== loaded.extraPrompt) {
-            const next = { ...loaded, extraPrompt: syncedExtra };
-            saveImageGenerationSettings(next);
-            setSettings(next);
-        } else {
-            setSettings(loaded);
-        }
+        setSettings(normalizeImageGenerationSettings(loadImageGenerationSettings()));
         setCharacters(loadCharacters());
     }, []);
 
@@ -134,7 +91,7 @@ export function ImageGenerationSettings() {
     }, [testPreviewUrl]);
 
     const persist = useCallback((next: ImageGenerationSettingsType) => {
-        setSettings(next);
+        setSettings(normalizeImageGenerationSettings(next));
         saveImageGenerationSettings(next);
     }, []);
 
@@ -142,32 +99,29 @@ export function ImageGenerationSettings() {
         persist({ ...settings, ...patch });
     }, [persist, settings]);
 
-    const updateOpenAiPreset = useCallback((patch: Partial<OpenAiImagePreset>) => {
-        const nextPresets = openaiPresets.map(preset => preset.id === activeOpenAiPresetId ? { ...preset, ...patch } : preset);
-        const active = nextPresets.find(preset => preset.id === activeOpenAiPresetId) || nextPresets[0];
-        persist({ ...settings, openaiPresets: nextPresets, activeOpenAiPresetId, requestMode: active.requestMode, apiKey: active.apiKey, baseUrl: active.baseUrl, model: active.model, size: active.size, quality: active.quality, extraPrompt: active.extraPrompt });
-    }, [activeOpenAiPresetId, openaiPresets, persist, settings]);
+    function updateOpenAiPreset(patch: Partial<OpenAiImagePreset>) {
+        updateSettings({ openaiPresets: openaiPresets.map(p => p === activeOpenAiPreset ? { ...p, ...patch } : p) });
+    }
 
-    const addOpenAiPreset = useCallback(() => {
-        const newId = `preset_openai_${Date.now()}`;
-        const newPreset = { ...activeOpenAiPreset, id: newId, name: `${activeOpenAiPreset.name || "默认方案"}（副本）` };
-        persist({ ...settings, openaiPresets: [...openaiPresets, newPreset], activeOpenAiPresetId: newId, requestMode: newPreset.requestMode, apiKey: newPreset.apiKey, baseUrl: newPreset.baseUrl, model: newPreset.model, size: newPreset.size, quality: newPreset.quality, extraPrompt: newPreset.extraPrompt });
-    }, [activeOpenAiPreset, openaiPresets, persist, settings]);
+    function updateStyle(patch: Partial<ImageStyle>) {
+        updateSettings({ imageStyles: styles.map(p => p === style ? { ...p, ...patch } : p) });
+    }
 
-    const deleteOpenAiPreset = useCallback(() => {
-        if (openaiPresets.length <= 1) return;
-        const next = openaiPresets.filter(preset => preset.id !== activeOpenAiPresetId);
-        const active = next[0];
-        persist({ ...settings, openaiPresets: next, activeOpenAiPresetId: active.id, requestMode: active.requestMode, apiKey: active.apiKey, baseUrl: active.baseUrl, model: active.model, size: active.size, quality: active.quality, extraPrompt: active.extraPrompt });
-    }, [activeOpenAiPresetId, openaiPresets, persist, settings]);
+    function addImagePreset(kind: "site" | "style") {
+        const id = crypto.randomUUID();
+        if (kind === "site") {
+            const { requestMode, size, quality } = settings;
+            const site = { id, name: "新站点", apiKey: "", baseUrl: "", model: "", requestMode, size, quality, extraPrompt: "" };
+            updateSettings({ openaiPresets: [...openaiPresets, site], activeOpenAiPresetId: id });
+        } else {
+            const item = { id, name: "新画风", extraPrompt: "", negativePrompt: "" };
+            updateSettings({ imageStyles: [...styles, item], activeStyleId: id });
+        }
+        setEditor(kind);
+    }
 
-    const selectOpenAiPreset = useCallback((id: string) => {
-        const active = openaiPresets.find(preset => preset.id === id);
-        if (!active) return;
-        persist({ ...settings, activeOpenAiPresetId: id, requestMode: active.requestMode, apiKey: active.apiKey, baseUrl: active.baseUrl, model: active.model, size: active.size, quality: active.quality, extraPrompt: active.extraPrompt });
-    }, [openaiPresets, persist, settings]);
+    useEffect(() => { setModels([]); }, [activeOpenAiPresetId, activeOpenAiPreset.baseUrl]);
 
-    // NovelAI 预设管理与状态
     const naiSettings = useMemo(() => {
         const nai = settings.novelai;
         const presets = nai?.presets && nai.presets.length > 0 ? nai.presets : [DEFAULT_NOVELAI_PRESET];
@@ -360,7 +314,7 @@ export function ImageGenerationSettings() {
                     </Select>
                 </div>
 
-                <div className="flex flex-col gap-1">
+                {settings.provider === "novelai" && <div className="flex flex-col gap-1">
                     <label className="menu-desc ml-1">请求方式</label>
                     <Select
                         value={settings.requestMode}
@@ -371,7 +325,7 @@ export function ImageGenerationSettings() {
                         <option value="server">服务端转发（推荐，可避免跨域报错）</option>
                         <option value="direct">浏览器直连（需接口允许 CORS 跨域）</option>
                     </Select>
-                </div>
+                </div>}
 
                 {settings.provider === "novelai" ? (
                     /* --- NovelAI 配置面板 --- */
@@ -608,28 +562,29 @@ export function ImageGenerationSettings() {
                 ) : (
                     /* --- OpenAI 模式配置面板 --- */
                     <>
-                        <div className="flex flex-col gap-2 rounded-xl bg-[var(--c-input)]/40 p-3 border border-[var(--c-card-border)]">
-                            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <label className="menu-label text-sm font-semibold">OpenAI API 配置预设</label>
-                                <div className="grid grid-cols-2 gap-2 sm:flex">
-                                    <button type="button" onClick={addOpenAiPreset} className="ui-btn ui-btn-soft-action min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"><Plus size={14} />新建预设</button>
-                                    {openaiPresets.length > 1 && <button type="button" onClick={() => setPendingDeleteOpenAiPresetId(activeOpenAiPresetId)} className="ui-btn ui-btn-danger min-h-11 !px-3 !py-2 text-xs flex items-center gap-1"><Trash2 size={14} />删除预设</button>}
+                        {(["site", "style"] as const).map(kind => {
+                            const site = kind === "site";
+                            const label = site ? "生图站点" : "画风";
+                            const items = site ? openaiPresets : styles;
+                            return <div key={kind} className="flex flex-col gap-1">
+                                <div className="flex items-center justify-between menu-desc ml-1">
+                                    <span>{label}</span>
+                                    <button type="button" className="px-2 min-h-9" aria-expanded={editor === kind}
+                                        onClick={() => setEditor(editor === kind ? null : kind)}>{editor === kind ? "收起" : "编辑"}</button>
                                 </div>
-                            </div>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <div className="flex flex-col gap-1">
-                                    <span className="menu-desc ml-1">当前预设</span>
-                                    <Select value={activeOpenAiPresetId} onChange={(event) => selectOpenAiPreset(event.target.value)}>
-                                        {openaiPresets.map(preset => <option key={preset.id} value={preset.id}>{preset.name.trim() || "未命名预设"}</option>)}
-                                    </Select>
+                                <div className="flex gap-2">
+                                    <div className="flex-1 min-w-0">
+                                        <Select aria-label={label} value={site ? activeOpenAiPresetId : style.id}
+                                            onChange={e => updateSettings(site ? { activeOpenAiPresetId: e.target.value } : { activeStyleId: e.target.value })}>
+                                            {items.map(p => <option key={p.id} value={p.id}>{p.name.trim() || "未命名"}</option>)}
+                                        </Select>
+                                    </div>
+                                    <button type="button" aria-label={`新建${label}`} className="ui-btn ui-btn-soft-action !px-3" onClick={() => addImagePreset(kind)}><Plus size={17} /></button>
                                 </div>
-                                <div className="flex flex-col gap-1">
-                                    <span className="menu-desc ml-1">预设备注</span>
-                                    <Input type="text" value={activeOpenAiPreset.name} onChange={(event) => updateOpenAiPreset({ name: event.target.value })} placeholder="未命名预设" />
-                                </div>
-                            </div>
-                        </div>
-
+                            </div>;
+                        })}
+                        {editor === "site" && <div className="flex flex-col gap-3">
+                            <Input aria-label="站点名称" placeholder="站点名称" value={activeOpenAiPreset.name} onChange={e => updateOpenAiPreset({ name: e.target.value })} />
                         <div className="flex flex-col gap-1">
                             <label className="menu-desc ml-1">请求方式</label>
                             <Select value={activeOpenAiPreset.requestMode} onChange={(event) => updateOpenAiPreset({ requestMode: event.target.value as ImageGenerationSettingsType["requestMode"] })}>
@@ -698,36 +653,36 @@ export function ImageGenerationSettings() {
                             </div>
                         </div>
 
+                            {openaiPresets.length > 1 && <button type="button" className="menu-desc" onClick={() => setPendingDeleteOpenAiPresetId(activeOpenAiPresetId)}>删除站点</button>}
+                        </div>}
+                        {editor === "style" && <div className="flex flex-col gap-3">
+                            <Input aria-label="画风名称" placeholder="画风名称" value={style.name} onChange={e => updateStyle({ name: e.target.value })} />
+                            <label className="menu-desc">正向提示词
+                                <Textarea rows={4} value={style.extraPrompt} onChange={e => updateStyle({ extraPrompt: e.target.value })} placeholder="想要的画风、光线和细节" />
+                            </label>
+                            <label className="menu-desc">负面提示词
+                                <Textarea rows={3} value={style.negativePrompt} onChange={e => updateStyle({ negativePrompt: e.target.value })} placeholder="希望避免的内容，会附在提示词末尾" />
+                            </label>
+                            {styles.length > 1 && <button type="button" className="menu-desc" onClick={() => setDeleteStyle(true)}>删除画风</button>}
+                        </div>}
                         <div className="grid grid-cols-2 gap-3">
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">尺寸</label>
-                                <Select value={activeOpenAiPreset.size} onChange={(event) => {
+                                <Select value={settings.size} onChange={(event) => {
                                         const size = event.target.value;
-                                        updateOpenAiPreset({ size, extraPrompt: withRatioHint(activeOpenAiPreset.extraPrompt, size) });
+                                        updateSettings({ size });
                                     }}>
                                     {SIZE_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
                                 </Select>
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="menu-desc ml-1">质量</label>
-                                <Select value={activeOpenAiPreset.quality} onChange={(event) => updateOpenAiPreset({ quality: event.target.value })}>
+                                <Select value={settings.quality} onChange={(event) => updateSettings({ quality: event.target.value })}>
                                     {QUALITY_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
                                 </Select>
                             </div>
                         </div>
 
-                        <div className="flex flex-col gap-1">
-                            <label className="menu-desc ml-1">补充提示词</label>
-                            <Textarea
-                                value={activeOpenAiPreset.extraPrompt}
-                                onChange={(event) => updateOpenAiPreset({ extraPrompt: event.target.value })}
-                                placeholder="会和角色输出的图片描述一起发送给生图模型。"
-                                rows={4}
-                            />
-                            <p className="menu-desc ml-1 opacity-70">
-                                选择尺寸后会自动在末尾追加一句「{RATIO_HINT_MARKER}…」构图提示，用于纠正部分不认 size 参数的接口（如 gpt-image-2）。可手动修改或删除。
-                            </p>
-                        </div>
                     </>
                 )}
 
@@ -929,6 +884,13 @@ export function ImageGenerationSettings() {
                 </div>
             )}
 
+            {deleteStyle && <ConfirmDialog title="删除画风？" message={`删除“${style.name}”及其提示词，保留全部站点。`}
+                icon={Trash2} variant="danger" confirmLabel="确认删除" cancelLabel="取消"
+                onCancel={() => setDeleteStyle(false)} onConfirm={() => {
+                    const next = styles.filter(p => p !== style);
+                    if (next.length) updateSettings({ imageStyles: next, activeStyleId: next[0].id });
+                    setDeleteStyle(false);
+                }} />}
             {pendingDeleteOpenAiPresetId && (
                 <ConfirmDialog
                     title="确认删除预设？"
@@ -938,7 +900,8 @@ export function ImageGenerationSettings() {
                     confirmLabel="确认删除"
                     cancelLabel="取消"
                     onConfirm={() => {
-                        deleteOpenAiPreset();
+                        const next = openaiPresets.filter(p => p.id !== pendingDeleteOpenAiPresetId);
+                        if (next.length) updateSettings({ openaiPresets: next, activeOpenAiPresetId: next[0].id });
                         setPendingDeleteOpenAiPresetId(null);
                     }}
                     onCancel={() => setPendingDeleteOpenAiPresetId(null)}

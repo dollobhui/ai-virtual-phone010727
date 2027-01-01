@@ -9,6 +9,7 @@ import type {
     VoiceApiConfig,
     ImageGenerationSettings,
     OpenAiImagePreset,
+    ImageStyle,
     BindingConfig,
     BindingSlot,
     CharacterBinding,
@@ -730,7 +731,7 @@ function normalizeNovelAiPreset(preset: Partial<import("./settings-types").Novel
 function normalizeOpenAiPreset(preset: Partial<OpenAiImagePreset> | null | undefined, index: number): OpenAiImagePreset {
     return {
         id: typeof preset?.id === "string" && preset.id.trim() ? preset.id.trim() : `preset_openai_${Date.now()}_${index}`,
-        name: typeof preset?.name === "string" && preset.name.trim() ? preset.name.trim() : "默认方案",
+        name: typeof preset?.name === "string" ? preset.name : "默认方案",
         requestMode: preset?.requestMode === "server" || preset?.requestMode === "direct" ? preset.requestMode : DEFAULT_IMAGE_GENERATION_SETTINGS.requestMode,
         apiKey: typeof preset?.apiKey === "string" ? preset.apiKey : "",
         baseUrl: typeof preset?.baseUrl === "string" ? preset.baseUrl : DEFAULT_IMAGE_GENERATION_SETTINGS.baseUrl,
@@ -741,7 +742,36 @@ function normalizeOpenAiPreset(preset: Partial<OpenAiImagePreset> | null | undef
     };
 }
 
-function normalizeImageGenerationSettings(settings: Partial<ImageGenerationSettings> | null | undefined): ImageGenerationSettings {
+// Some relay APIs (e.g. dzzi 的 gpt-image-2) ignore the `size` param and pick
+// their own aspect ratio. As a fallback we append a natural-language ratio hint
+// to the prompt, which these models DO respect. The marker lets us replace the
+// previously-appended hint instead of stacking them when the size changes.
+const RATIO_HINT_MARKER = "【画面比例】";
+const SIZE_RATIO_HINTS: Record<string, string> = {
+    "1024x1024": "正方形 1:1 构图，square 1:1 composition",
+    "1024x1536": "竖向 2:3 构图，vertical portrait composition",
+    "1536x1024": "横向 3:2 构图，horizontal landscape composition",
+};
+
+// Remove any auto-appended ratio hint line(s), preserving the user's own text.
+function stripRatioHint(text: string): string {
+    for (const hint of Object.values(SIZE_RATIO_HINTS)) {
+        const suffix = RATIO_HINT_MARKER + hint;
+        if (text.endsWith(suffix)) return text.slice(0, -suffix.length).replace(/\n$/, "");
+    }
+    return text;
+}
+
+// Return the prompt with the ratio hint for `size` appended (replacing any
+// previous hint). `auto` strips the hint entirely.
+function withRatioHint(extraPrompt: string, size: string): string {
+    const base = stripRatioHint(extraPrompt);
+    const hint = SIZE_RATIO_HINTS[size];
+    if (!hint) return base;
+    return base ? `${base}\n${RATIO_HINT_MARKER}${hint}` : `${RATIO_HINT_MARKER}${hint}`;
+}
+
+export function normalizeImageGenerationSettings(settings: Partial<ImageGenerationSettings> | null | undefined): ImageGenerationSettings {
     const refs = settings?.characterReferences && typeof settings.characterReferences === "object"
         ? settings.characterReferences
         : {};
@@ -780,6 +810,24 @@ function normalizeImageGenerationSettings(settings: Partial<ImageGenerationSetti
         : openaiPresets[0].id;
     const activeOpenAiPreset = openaiPresets.find(preset => preset.id === activeOpenAiPresetId) || openaiPresets[0];
 
+    // Split legacy presets once, retaining the active pair and each original site.
+    const separate = Array.isArray(settings?.imageStyles) && settings.imageStyles.length > 0;
+    const imageStyles: ImageStyle[] = separate ? settings!.imageStyles!.map((style, i) => ({
+        id: typeof style?.id === "string" && style.id ? style.id : `style_${i}`,
+        name: typeof style?.name === "string" ? style.name : "默认画风",
+        extraPrompt: typeof style?.extraPrompt === "string" ? style.extraPrompt : "",
+        negativePrompt: typeof style?.negativePrompt === "string" ? style.negativePrompt : "",
+    })) : openaiPresets.map((site, i) => {
+        const legacy = rawOpenAiPresets?.[i] as { negativePrompt?: string } | undefined;
+        return {
+            id: site.id, name: site.name, extraPrompt: stripRatioHint(site.extraPrompt),
+            negativePrompt: typeof legacy?.negativePrompt === "string" ? legacy.negativePrompt : "",
+        };
+    });
+    const style = imageStyles.find(s => s.id === (separate ? settings?.activeStyleId : activeOpenAiPresetId)) || imageStyles[0];
+    const size = separate && settings?.size ? settings.size : activeOpenAiPreset.size;
+    const quality = separate && settings?.quality ? settings.quality : activeOpenAiPreset.quality;
+
     const rawNai = settings?.novelai;
     let naiPresets = Array.isArray(rawNai?.presets) && rawNai.presets.length > 0
         ? rawNai.presets.map((p, idx) => normalizeNovelAiPreset(p, idx))
@@ -799,14 +847,13 @@ function normalizeImageGenerationSettings(settings: Partial<ImageGenerationSetti
         ...DEFAULT_IMAGE_GENERATION_SETTINGS,
         ...(settings || {}),
         provider,
-        requestMode: activeOpenAiPreset.requestMode,
+        requestMode: provider === "novelai" ? requestMode : activeOpenAiPreset.requestMode,
         apiKey: activeOpenAiPreset.apiKey,
         baseUrl: activeOpenAiPreset.baseUrl,
         model: activeOpenAiPreset.model,
-        size: activeOpenAiPreset.size,
-        quality: activeOpenAiPreset.quality,
-        extraPrompt: activeOpenAiPreset.extraPrompt,
-        openaiPresets,
+        size, quality, imageStyles, activeStyleId: style.id,
+        extraPrompt: withRatioHint(style.extraPrompt, size),
+        openaiPresets: openaiPresets.map(site => ({ ...site, extraPrompt: "" })),
         activeOpenAiPresetId,
         novelai,
         characterReferences: refs,
