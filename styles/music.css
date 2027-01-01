@@ -2959,7 +2959,7 @@
     width: 340px;
     height: 340px;
     left: -90px;
-    top: 30px;
+    top: -110px;
     background: var(--mp-c1, rgba(88, 116, 196, 0.55));
 }
 
@@ -3306,8 +3306,8 @@
     height: 36px;
     padding: 0 clamp(6px, 2.7vw, 16px);
     border-radius: 999px;
-    border: 1px solid var(--c-music-surface-solid);
-    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    background: transparent;
     color: var(--c-music-text);
     font-size: calc(10.8px*var(--app-text-scale,1));
     font-family: inherit;

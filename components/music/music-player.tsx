@@ -13,7 +13,7 @@ import { extractCoverPalette, DEFAULT_COVER_PALETTE, type CoverPalette } from "@
 import {
     getUserPlaylists, addTracksToPlaylist, removeTracksFromPlaylist, getNeteasePlayInfo,
     isNeteaseConfigured, recordTrackPlaylist, removeTrackPlaylistRecord, getTrackPlaylistId,
-    getSongCommentPage, getNeteaseSongDetail,
+    getSongCommentPage, getNeteaseSongDetail, getNeteaseLyrics,
     type NeteasePlaylist,
 } from "@/lib/music-service";
 import MusicCommentsPage from "./music-comments";
@@ -227,16 +227,15 @@ export default function MusicPlayer() {
     }, [showMusicToast]);
 
     // ── Parse LRC lyrics ──
-    const parsedLyrics = useRef<{ time: number; text: string }[]>([]);
+    const parsedLyrics = useMemo(
+        () => parseTimedLyrics(player.currentTrack?.lyrics || ""),
+        [player.currentTrack?.lyrics],
+    );
     const [activeLyricIdx, setActiveLyricIdx] = useState(-1);
     const lyricsContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        parsedLyrics.current = parseTimedLyrics(player.currentTrack?.lyrics || "");
-    }, [player.currentTrack?.lyrics]);
-
-    useEffect(() => {
-        const lyrics = parsedLyrics.current;
+        const lyrics = parsedLyrics;
         if (lyrics.length === 0) { setActiveLyricIdx(-1); return; }
         let idx = -1;
         for (let i = lyrics.length - 1; i >= 0; i--) {
@@ -246,7 +245,7 @@ export default function MusicPlayer() {
             }
         }
         setActiveLyricIdx(idx);
-    }, [player.currentTime]);
+    }, [player.currentTime, parsedLyrics]);
 
     // Auto-scroll lyrics
     useEffect(() => {
@@ -257,9 +256,9 @@ export default function MusicPlayer() {
 
     const handleLyricClick = useCallback((idx: number, e: React.MouseEvent) => {
         e.stopPropagation();
-        const line = parsedLyrics.current[idx];
+        const line = parsedLyrics[idx];
         if (line) player.seek(line.time);
-    }, [player]);
+    }, [player, parsedLyrics]);
 
     const [liked, setLiked] = useState(false);
     const [showPlaylistPicker, setShowPlaylistPicker] = useState(false);
@@ -362,17 +361,33 @@ export default function MusicPlayer() {
         return player.queue[nextIdx] ?? null;
     };
 
+    const switchSeqRef = useRef(0);
     const handleSwitchToTrack = useCallback(async (target: typeof player.currentTrack) => {
         if (!target) return;
+        const seq = ++switchSeqRef.current;
         if (target.id.startsWith("netease_")) {
             beginMusicLoadingToast(target.id);
             const nid = parseInt(target.id.replace("netease_", ""), 10);
-            const info = await getNeteasePlayInfo(nid);
+            // Queue tracks from playlists carry no lyrics/detail — fetch them
+            // like the outside click-to-play path does, or the player shows
+            // no lyrics and a stale ambient palette after switching.
+            const [info, detail, lyrics] = await Promise.all([
+                getNeteasePlayInfo(nid),
+                target.lyrics && target.coverUrl ? Promise.resolve(null) : getNeteaseSongDetail(nid).catch(() => null),
+                target.lyrics ? Promise.resolve("") : getNeteaseLyrics(nid).catch(() => ""),
+            ]);
+            if (seq !== switchSeqRef.current) return;
             if (!info.url) {
                 showMusicToast(info.reason || "加载失败，请稍后重试", 2600);
                 return;
             }
-            player.playUrl(info.url, target);
+            player.playUrl(info.url, {
+                ...target,
+                title: detail?.name || target.title,
+                artist: detail?.artists || target.artist,
+                coverUrl: detail?.coverUrl || target.coverUrl,
+                lyrics: lyrics || target.lyrics,
+            });
             if (info.trial) showMusicToast("VIP 歌曲，当前播放 30 秒试听", 2600);
             return;
         }
@@ -401,9 +416,9 @@ export default function MusicPlayer() {
 
     if (!track) return null;
 
-    const hasLyrics = parsedLyrics.current.length > 0;
+    const hasLyrics = parsedLyrics.length > 0;
     const modeInfo = PLAY_MODE_ICONS[player.playMode];
-    const activeLyricText = activeLyricIdx >= 0 ? parsedLyrics.current[activeLyricIdx]?.text : "";
+    const activeLyricText = activeLyricIdx >= 0 ? parsedLyrics[activeLyricIdx]?.text : "";
     const customBg = playerBgStyle(bgCfg);
     const ambientVars = {
         "--mp-c1": palette[0],
@@ -480,7 +495,7 @@ export default function MusicPlayer() {
                     <div className="mp-lyrics-wrap" onClick={() => setView("cover")}>
                         {hasLyrics ? (
                             <div className="mp-lyrics" ref={lyricsContainerRef}>
-                                {parsedLyrics.current.map((line, i) => {
+                                {parsedLyrics.map((line, i) => {
                                     const dist = Math.abs(i - activeLyricIdx);
                                     return (
                                         <div

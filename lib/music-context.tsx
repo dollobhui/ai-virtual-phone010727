@@ -187,18 +187,33 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
+    const loadSeqRef = useRef(0);
     const loadAndPlay = useCallback(async (track: MusicTrack) => {
         const audio = audioRef.current;
         if (!audio) return;
+        const seq = ++loadSeqRef.current;
 
         cleanupBlobUrl();
         audio.pause();
 
-        // Netease tracks: fetch play URL from API
+        // Netease tracks: fetch play URL from API. Queue tracks from
+        // playlists carry no lyrics/detail, so enrich them here too —
+        // otherwise auto-next shows no lyrics in the full player.
         if (track.id.startsWith("netease_")) {
             const nid = parseInt(track.id.replace("netease_", ""), 10);
-            const playUrl = await getNeteasePlayUrl(nid);
-            if (!playUrl) return;
+            const [playUrl, detail, lyrics] = await Promise.all([
+                getNeteasePlayUrl(nid),
+                track.lyrics && track.coverUrl ? Promise.resolve(null) : getNeteaseSongDetail(nid).catch(() => null),
+                track.lyrics ? Promise.resolve("") : getNeteaseLyrics(nid).catch(() => ""),
+            ]);
+            if (seq !== loadSeqRef.current || !playUrl) return;
+            track = {
+                ...track,
+                title: detail?.name || track.title,
+                artist: detail?.artists || track.artist,
+                coverUrl: detail?.coverUrl || track.coverUrl,
+                lyrics: lyrics || track.lyrics,
+            };
             audio.src = playUrl;
         } else {
             // Local tracks: load blob from IndexedDB
@@ -212,6 +227,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             track = { ...track, lastPlayedAt: playedAt };
         }
 
+        if (seq !== loadSeqRef.current) return;
         setCurrentTrack(track);
         setCurrentTime(0);
 
