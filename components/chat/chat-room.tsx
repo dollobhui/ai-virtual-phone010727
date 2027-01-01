@@ -71,7 +71,7 @@ import { getMusicControlBridge } from "@/lib/music-control-bridge";
 import { findPlayableMatch, getNeteaseLyrics, getNeteaseSongDetail } from "@/lib/music-service";
 import { approveMemoryWriteRequest } from "@/lib/tool-executor";
 import type { MemoryWriteRequest, ToolResult } from "@/lib/tool-executor";
-import { formatChatUiTime } from "@/lib/chat-time";
+import { chatTimeLabel } from "@/lib/chat-time";
 import { parseActionTags } from "@/lib/action-parser";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
 import { creditWalletBalance, payWithWalletBalance } from "@/lib/wallet-storage";
@@ -457,13 +457,6 @@ function cancelOfflineGenerationRun(sessionId: string): boolean {
 }
 
 // ── Rich media reprocessing on mount ──────────────────────────
-
-const TIME_GAP = 1 * 60 * 1000;
-
-function shouldShowTimestamp(currentMsg: string, prevMsg: string | null): boolean {
-    if (!prevMsg) return true; // First message always shows time
-    return new Date(currentMsg).getTime() - new Date(prevMsg).getTime() > TIME_GAP;
-}
 
 type ChatRoomProps = {
     active: boolean;
@@ -1146,7 +1139,8 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
     const [callInitiator, setCallInitiator] = useState<"user" | "character">("user");
     const [callInitiatorName, setCallInitiatorName] = useState<string>("");
     const [userIdentity, setUserIdentity] = useState<UserIdentity | null>(null);
-    const [enterToSendEnabled, setEnterToSendEnabled] = useState(() => loadChatAppSettings().enterToSendEnabled === true);
+    const [chatPreferences, setChatPreferences] = useState(loadChatAppSettings);
+    const enterToSendEnabled = chatPreferences.enterToSendEnabled === true;
 
     // Rich media input modals
     const [richModal, setRichModal] = useState<RichModalKind | null>(null);
@@ -1162,11 +1156,11 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
     const offlineTextInputRef = useRef<OfflineTextInputHandle | null>(null);
 
     useEffect(() => {
-        const syncEnterToSend = () => {
-            setEnterToSendEnabled(loadChatAppSettings().enterToSendEnabled === true);
+        const syncChatPreferences = () => {
+            setChatPreferences(loadChatAppSettings());
         };
-        window.addEventListener(CHAT_APP_SETTINGS_UPDATED_EVENT, syncEnterToSend);
-        return () => window.removeEventListener(CHAT_APP_SETTINGS_UPDATED_EVENT, syncEnterToSend);
+        window.addEventListener(CHAT_APP_SETTINGS_UPDATED_EVENT, syncChatPreferences);
+        return () => window.removeEventListener(CHAT_APP_SETTINGS_UPDATED_EVENT, syncChatPreferences);
     }, []);
 
     useEffect(() => {
@@ -5535,10 +5529,10 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                             const offlineDisplay = offlineDisplayByTurnId.get(turn.id) ?? getOfflineDisplayText(turn);
                             const assistantHasHtmlPreview = hasOfflineHtmlPreview(offlineDisplay.assistantContent);
                             const prevTime = turnIdx > 0 ? visibleOfflineTurns[turnIdx - 1].createdAt : null;
-                            const showTime = !prevTime || shouldShowTimestamp(turn.createdAt, prevTime);
+                            const timeLabel = chatTimeLabel(turn.createdAt, prevTime, chatPreferences.timestampMinutes);
                             return (
                             <Fragment key={turn.id}>
-                            {showTime && <div className="chat-offline-time">{formatChatUiTime(turn.createdAt)}</div>}
+                            {timeLabel && <div className="chat-offline-time">{timeLabel}</div>}
                             <div className="chat-offline-turn">
                                 <div className="chat-offline-entry" data-role="user" style={offlineDisplay.userContent.trim() ? undefined : { display: "none" }}>
                                     {/* 头像占位：默认 display:none（见 chat.css），供自定义 CSS 显示 */}
@@ -5840,8 +5834,8 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                         prevVisibleMsg = candidate;
                         break;
                     }
-                    const showTime = shouldShowTimestamp(msg.createdAt, prevVisibleMsg?.createdAt ?? null);
-                    const isConsecutive = prevVisibleMsg && !showTime && uiRole(prevVisibleMsg) === uiRole(msg) && uiRole(msg) !== "system"
+                    const timeLabel = chatTimeLabel(msg.createdAt, prevVisibleMsg?.createdAt ?? null, chatPreferences.timestampMinutes);
+                    const isConsecutive = prevVisibleMsg && !timeLabel && uiRole(prevVisibleMsg) === uiRole(msg) && uiRole(msg) !== "system"
                         && (!session.isGroup || prevVisibleMsg.senderCharacterId === msg.senderCharacterId);
                     // Hide bubbles with no visible content (empty text, stripped music tags, etc.)
                     const visibleContent = getChatFlowVisibleContent(renderMsg, bubbleDisplayContent);
@@ -5869,11 +5863,11 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                     } : {};
 
                     return (
-                        <div key={msg.id} className="flex flex-col gap-4" {...(hiddenEmpty ? { style: { display: "none" } } : {})} {...(isEmptyBubble && renderMsg.reasoningText && !showTime ? { "data-reasoning-only": "" } : {})}>
-                            {showTime && (
+                        <div key={msg.id} className="flex flex-col gap-4" {...(hiddenEmpty ? { style: { display: "none" } } : {})} {...(isEmptyBubble && renderMsg.reasoningText && !timeLabel ? { "data-reasoning-only": "" } : {})}>
+                            {timeLabel && (
                                 <div className="flex justify-center w-full">
                                     <span className="chat-sys-msg py-[2px] px-2 rounded select-none">
-                                        {formatChatUiTime(msg.createdAt)}
+                                        {timeLabel}
                                     </span>
                                 </div>
                             )}
