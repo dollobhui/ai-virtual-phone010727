@@ -17,9 +17,9 @@
   --am-tint: rgba(0, 122, 255, 0.07);
   --am-tint-strong: rgba(0, 122, 255, 0.12);
   --am-hairline: rgba(60, 60, 67, 0.13);
-  --am-shadow-sm: 0 2px 10px rgba(20, 30, 60, 0.05);
-  --am-shadow-md: 0 6px 22px rgba(20, 30, 60, 0.036);
-  --am-shadow-glow: 0 8px 24px rgba(0, 122, 255, 0.108);
+  --am-shadow-sm: none;
+  --am-shadow-md: none;
+  --am-shadow-glow: none;
   --am-neutral-fill: rgba(60, 60, 67, 0.09);
   --am-neutral-fill-active: rgba(60, 60, 67, 0.15);
 }
@@ -74,9 +74,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: rgba(251, 252, 254, 0.82);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--am-bg);
 }
 
 .app-market-icon-btn {
@@ -91,7 +89,6 @@
   background: rgba(255, 255, 255, 0.45);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: 0 2px 7px rgba(20, 30, 60, 0.032), inset 0 1px 1px rgba(255, 255, 255, 0.14);
   transition: background 0.15s;
 }
 
@@ -153,11 +150,8 @@
   gap: 3px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 0.5px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 2px 9px rgba(20, 30, 60, 0.027), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  background: var(--am-surface);
+  border: 0.5px solid var(--am-hairline);
 }
 
 .app-market-tab {
@@ -279,7 +273,6 @@
   color: var(--am-text-ghost);
   background: var(--am-surface);
   border: 0;
-  box-shadow: var(--am-shadow-sm);
   transition: box-shadow 0.2s;
 }
 
@@ -643,7 +636,6 @@
 .app-market-primary {
   color: #ffffff;
   background: var(--am-grad);
-  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.117);
 }
 
 .app-market-secondary {
@@ -715,7 +707,6 @@
   padding: 11px 12px;
   background: var(--am-surface);
   color: var(--am-text);
-  box-shadow: var(--am-shadow-sm);
   font: inherit;
   font-size: calc(13px * var(--app-text-scale, 1));
   line-height: 1.45;
@@ -799,7 +790,6 @@
   justify-content: center;
   gap: 6px;
   background: var(--am-surface);
-  box-shadow: var(--am-shadow-sm);
   overflow: hidden;
   cursor: pointer;
   touch-action: manipulation;
@@ -1425,7 +1415,6 @@
   background: rgba(255, 255, 255, 0.42);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: 0 1px 6px rgba(20, 30, 60, 0.045), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.14);
 }
 
 .custom-app-runner-capsule .cap-btn {
@@ -1497,7 +1486,6 @@
   padding: 22px 20px;
   border-radius: 18px;
   background: var(--c-card, #ffffff);
-  box-shadow: 0 6px 24px rgba(20, 30, 60, 0.036);
   text-align: center;
 }
 

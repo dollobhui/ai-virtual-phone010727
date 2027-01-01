@@ -178,7 +178,6 @@
   flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.036);
 }
 
 .wg-music-disc-inner {
@@ -756,20 +755,12 @@
       #788088 80%,
       #969ca4 90%,
       #a0a6ac 100%);
-  box-shadow:
-    0 12px 28px rgba(60, 60, 60, 0.14),
-    0 4px 10px rgba(80, 80, 80, 0.081),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -0.5px 0 rgba(0, 0, 0, 0.113);
 }
 
 /* Inner black bezel (matches .phone-frame styling) */
 .wm-phone-case {
   border-radius: 27px;
   background: var(--c-home-card); padding: 2px;
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.03),
-    inset 0 -0.5px 0 rgba(255, 255, 255, 0.02);
 }
 
 .wm-phone-frame {
@@ -933,7 +924,6 @@
   border-radius: 14px;
   border: 1px solid var(--c-home-border);
   background: var(--c-panel);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.027);
   display: grid;
   grid-template-columns: repeat(4, var(--wm-slot));
   column-gap: var(--wm-gap-x);
@@ -1094,7 +1084,6 @@
   overflow: hidden;
   flex-shrink: 0;
   border: 2px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.045);
 }
 
 .wg-kaomoji-avatar img {
@@ -2000,7 +1989,6 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.045);
   overflow: hidden;
 }
 
@@ -2013,7 +2001,6 @@
 .wg-chat-bubble {
   padding: 8px 12px;
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   max-width: calc(100% - 60px);
   position: relative;
   font-size: calc(13px*var(--app-text-scale,1));
@@ -2063,7 +2050,6 @@
 
 /* Global Aesthetics compatibility */
 .phone-shell[data-shadows="off"] .wg-chat-bubble {
-  box-shadow: none !important;
 }
 .phone-shell[data-borders="on"] .wg-chat-bubble {
   /* 移除气泡描边，仅保留无描边状态下的原生阴影移除 */
@@ -2083,7 +2069,6 @@
 }
 
 .phone-shell:not([data-widget-effect="glass"]) .wg-mood-bubble {
-  box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
 }
 
 /* 让描边真正勾勒在具备圆角和物理背板的内层卡片本体上 */
@@ -2125,7 +2110,6 @@
   gap: 2px;
   /* 强制无背景、无边框、无阴影 */
   background: transparent !important;
-  box-shadow: none !important;
   border: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2157,7 +2141,6 @@
   justify-content: center;
   /* 强制隐身剥离物理轮廓 */
   background: transparent !important;
-  box-shadow: none !important;
   border: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -2184,7 +2167,6 @@
 .phone-shell[data-widget-effect="glass"] .wg-mood-bubble {
   background: color-mix(in srgb, var(--c-panel) 94%, var(--c-home-pink, #f8bbd0));
   border: 1px solid var(--c-home-border);
-  box-shadow: 0 2px 10px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
   isolation: isolate;
   transform: translateZ(0);
   will-change: transform;
@@ -2243,7 +2225,6 @@
   position: relative;
   overflow: hidden;
   /* subtle inner shadow to simulate player casing */
-  box-shadow: inset 0 2px 10px rgba(0,0,0,0.02);
 }
 
 .wg-vinyl-disc {
@@ -2261,7 +2242,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
 }
 
 .wg-vinyl-label {
@@ -2309,7 +2289,6 @@
   border-radius: 50%;
   background: var(--c-home-text);
   border: 4px solid var(--c-home-card);
-  box-shadow: 0 2px 5px rgba(0,0,0,0.045);
 }
 
 .wg-vinyl-arm-stick {
@@ -3305,9 +3284,6 @@
   border-radius: 24px;
   overflow: hidden;
   background-color: #eceae8;
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.14),
-    0 8px 24px rgb(0 0 0 / calc(0.12 * var(--desktop-shadow-strength, 0)));
 }
 
 .wg-pc-cover {
@@ -3333,7 +3309,6 @@
   border-top: 1px solid var(--c-home-border);
   background-size: cover;
   background-position: center;
-  box-shadow: 0 -4px 14px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
   cursor: pointer;
 }
 
@@ -3424,7 +3399,6 @@
   overflow: hidden;
   border: 3px solid #ffffff;
   background-color: #f2f1f3;
-  box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.12 * var(--desktop-shadow-strength, 0)));
   cursor: pointer;
   z-index: 2;
 }

@@ -79,7 +79,7 @@ export function StickerManager({ onBack }: { onBack: () => void }) {
                             <button
                                 onClick={() => setEditingPack(pack)}
                                 className="w-full bg-[var(--c-card)] rounded-[22px] p-4 pb-5 flex flex-col items-start gap-4 cursor-pointer text-left transition-transform duration-200 active:scale-[0.96] border-none"
-                                style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025), inset 0 1px 0 rgba(255,255,255,0.4)" }}
+                                style={{ }}
                             >
                                 <div className={`w-[48px] h-[48px] rounded-2xl bg-gradient-to-br ${bgGrad} flex items-center justify-center shrink-0 shadow-inner`}>
                                     <Sticker size={24} className={textColor} />

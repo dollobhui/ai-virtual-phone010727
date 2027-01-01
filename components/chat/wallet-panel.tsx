@@ -347,7 +347,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
       `}</style>
 
       <div className="p-4 flex flex-col gap-4 pb-24">
-        <section className="rounded-2xl p-5 overflow-hidden relative min-h-[156px] flex flex-col justify-between" style={{ background: "#eaf5ff", boxShadow: "0 8px 24px rgba(0,0,0,0.025)", border: "1px solid rgba(255,255,255,0.72)", color: "#172033" }}>
+        <section className="rounded-2xl p-5 overflow-hidden relative min-h-[156px] flex flex-col justify-between" style={{ background: "#eaf5ff", border: "1px solid rgba(255,255,255,0.72)", color: "#172033" }}>
           <div className="relative flex items-start justify-between gap-4">
             <div>
               <div className="ts-11 font-semibold opacity-70 tracking-[0.18em] uppercase">Real Balance</div>
@@ -392,7 +392,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         </section>
 
         {activeCard ? (
-          <section className="rounded-2xl bg-[var(--c-card)] p-4 flex flex-col gap-4" style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+          <section className="rounded-2xl bg-[var(--c-card)] p-4 flex flex-col gap-4" style={{ }}>
             <div className="min-w-0">
               <div className="ts-11 text-[var(--c-text)] opacity-60">当前银行卡余额</div>
               <div className="ts-26 font-bold text-[var(--c-text-title)] mt-1">{formatWalletAmount(activeCard.balance)}</div>
@@ -433,7 +433,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           </section>
         ) : null}
 
-        <section className="rounded-2xl bg-[var(--c-card)] px-4 py-2 flex flex-col" style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.025)" }}>
+        <section className="rounded-2xl bg-[var(--c-card)] px-4 py-2 flex flex-col" style={{ }}>
           <div className="py-3 flex items-center justify-between">
             <h2 className="ts-15 font-bold text-[var(--c-text-title)]">流水</h2>
             <span className="ts-11 text-[var(--c-text)] opacity-55">余额、银行卡与购物付款实时同步</span>

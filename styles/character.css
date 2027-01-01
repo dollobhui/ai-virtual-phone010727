@@ -50,7 +50,6 @@
   left: 50%;
   transform: translateX(-50%);
   height: 20px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   border-left: 1px dashed rgba(0, 0, 0, 0.1);
   border-right: 1px dashed rgba(0, 0, 0, 0.1);
   z-index: 2;
@@ -71,7 +70,6 @@
 /* 黑色电工胶带 */
 .char-polaroid-tape-black {
   background: rgba(30, 30, 30, 0.95);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.09);
   border-left: none;
   border-right: none;
 }
@@ -85,7 +83,6 @@
   font-size: calc(8.1px*var(--app-text-scale,1));
   font-weight: 800;
   z-index: 20;
-  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.113);
   letter-spacing: 0.05em;
   pointer-events: none;
 }
@@ -95,7 +92,6 @@
   cursor: pointer;
   background: var(--c-polaroid);
   padding: 6px 6px 32px 6px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.054);
   border: 1px solid rgba(0, 0, 0, 0.06);
   position: relative;
   display: flex;
@@ -136,7 +132,6 @@
 .char-sticky-note {
   position: absolute;
   padding: 10px;
-  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.045);
   font-family: inherit;
   font-size: calc(9.9px*var(--app-text-scale,1));
   color: var(--c-text-title);
@@ -151,7 +146,6 @@
   position: absolute;
   background: var(--c-panel);
   padding: 8px 12px;
-  box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.036);
   border: 1px solid #eaeaea;
   font-family: inherit;
   font-size: calc(9px*var(--app-text-scale,1));
@@ -166,7 +160,6 @@
   position: absolute;
   background: var(--c-page-body-bg);
   padding: 12px;
-  box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.045);
   font-family: 'Courier New', Courier, monospace;
   font-size: calc(9.9px*var(--app-text-scale,1));
   color: var(--c-text-title);
@@ -182,7 +175,6 @@
   position: absolute;
   background: var(--c-panel);
   padding: 10px;
-  box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.036);
   border: 1px solid #e0e0e0;
   font-family: inherit;
   font-size: calc(9px*var(--app-text-scale,1));
@@ -200,7 +192,6 @@
   position: absolute;
   background: var(--c-panel);
   padding: 20px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
   border: 1px solid var(--c-panel-border);
   font-family: 'Courier New', Courier, monospace;
   font-size: calc(9px*var(--app-text-scale,1));
@@ -307,7 +298,6 @@
 
 /* 纸张做旧：烧焦的边缘 (通过不规则阴影和内发光模拟) */
 .char-burnt-edges {
-  box-shadow: inset 0 0 15px rgba(139, 69, 19, 0.14), 0 0 5px rgba(0, 0, 0, 0.09) !important;
   border: 1px solid rgba(139, 69, 19, 0.3) !important;
   border-radius: 2px 4px 1px 3px;
 }
@@ -507,7 +497,6 @@
   border-radius: 4px;
   background: var(--c-polaroid-back);
   overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.068);
 }
 
 .char-flipper-front {
@@ -549,7 +538,6 @@
   overflow-x: hidden;
   position: relative;
   background: var(--c-panel);
-  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.02);
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -853,7 +841,6 @@
   margin: 0 12px 12px;
   border: 1px dashed var(--c-panel-border);
   background: color-mix(in srgb, var(--c-panel) 94%, var(--c-input));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-input) 35%, transparent);
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
@@ -1018,7 +1005,6 @@
   background: #111111;
   padding: 5px;
   border-radius: 100px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.113), 0 2px 8px rgba(0, 0, 0, 0.045);
   margin: 0 auto;
   border: 1px solid rgba(255, 255, 255, 0.08);
   max-width: 100%;
@@ -1060,7 +1046,6 @@
 .wt-bottom-pill-active {
   background: #ffffff !important;
   color: #111111 !important;
-  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.09);
 }
 
 .char-confirm-row {
@@ -1118,7 +1103,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(230, 57, 70, 0.14);
   z-index: 999999;
   opacity: 0;
   pointer-events: none;
@@ -1128,7 +1112,6 @@
 .drag-over-trash {
   outline: 3px solid #e63946 !important;
   outline-offset: 4px;
-  box-shadow: 0 0 20px rgba(230, 57, 70, 0.14) !important;
   opacity: 0.7;
   transition: outline 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
 }
@@ -1138,7 +1121,6 @@
   width: 290px;
   padding: 30px 20px 24px 45px;
   position: relative;
-  box-shadow: 2px 8px 25px rgba(0, 0, 0, 0.113);
   border-radius: 3px;
   font-family: inherit;
   color: var(--c-text-title);
@@ -1157,7 +1139,6 @@
   height: 14px;
   background: #1a1a1a;
   border-radius: 50%;
-  box-shadow: 0 40px 0 #1a1a1a, 0 80px 0 #1a1a1a;
   border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
@@ -1248,7 +1229,6 @@
   letter-spacing: 0.5px;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.113);
   animation: char-placement-hint-pulse 1.4s ease-in-out infinite;
 }
 
@@ -1340,7 +1320,6 @@
   background: #111111;
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.068);
 }
 
 .wt-tab-active .wt-tab-edit {
@@ -1351,7 +1330,6 @@
 .wt-tab-drop {
   background: #2a2a2a;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.09);
 }
 
 .wt-tab-new {
@@ -1398,7 +1376,6 @@
   border-radius: 4px;
   background: #ffffff;
   border: 1px solid #e0e0e0;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.054);
 }
 
 .wt-paper-tape {
@@ -1411,7 +1388,6 @@
   border-radius: 1px;
   background: #f8f8f8;
   border: 1px solid #eaeaea;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
   transform: rotate(-1.5deg);
 }
 
@@ -1545,7 +1521,6 @@
   border-radius: 4px;
   background: #ffffff;
   border: 1px solid #e0e0e0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.045);
   font-size: calc(11.5px * var(--app-text-scale, 1));
   color: #555555;
   text-align: center;
@@ -1569,7 +1544,6 @@
   margin-left: -6px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #888888, #2b2b2b 60%);
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.14);
   z-index: 5;
 }
 
