@@ -2037,7 +2037,7 @@
 }
 
 .music-queue-item[data-current] {
-    background: var(--c-music-accent-dim);
+    background: transparent;
 }
 
 .music-queue-item-idx {
@@ -2070,6 +2070,7 @@
 
 .music-queue-item[data-current] .music-queue-item-title {
     font-weight: 600;
+    color: var(--c-music-primary);
 }
 
 .music-queue-item-artist {
@@ -3121,7 +3122,7 @@
 
 .mp-lyric-peek {
     font-size: calc(11.7px*var(--app-text-scale,1));
-    color: rgba(220, 232, 255, 0.6);
+    color: #3A3A40;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3135,8 +3136,8 @@
 
 .mp-lyric-peek span {
     font-size: calc(9px*var(--app-text-scale,1));
-    color: var(--c-music-accent);
-    opacity: 0.6;
+    color: #6B6B73;
+    opacity: 1;
     letter-spacing: 0.02em;
 }
 
@@ -3174,14 +3175,14 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     line-height: 1.7;
-    color: rgba(26, 26, 28, 0.32);
+    color: rgba(26, 26, 28, 0.55);
     transition: color 0.35s, text-shadow 0.35s, font-size 0.35s;
     cursor: pointer;
     text-align: left;
 }
 
 .mp-lyric-line[data-near] {
-    color: rgba(26, 26, 28, 0.52);
+    color: rgba(26, 26, 28, 0.78);
 }
 
 .mp-lyric-line[data-active] {
@@ -3216,24 +3217,24 @@
     flex: 1;
     min-width: 2px;
     border-radius: 1px;
-    background: rgba(190, 212, 250, 0.18);
+    background: rgba(26, 26, 28, 0.22);
     transition: background 0.2s;
     display: block;
 }
 
 .mp-wave i[data-lit] {
-    background: rgba(240, 248, 255, 0.85);
+    background: #1A1A1C;
 }
 
 .mp-wave i[data-head] {
-    background: #fff;
+    background: #000;
 }
 
 .mp-times {
     display: flex;
     justify-content: space-between;
     font-size: calc(9.9px*var(--app-text-scale,1));
-    color: var(--c-music-accent);
+    color: #5C5C64;
     font-variant-numeric: tabular-nums;
     padding-top: 2px;
 }
@@ -3931,7 +3932,7 @@
 }
 
 .music-song[data-playing] {
-    background: var(--c-music-primary-dim);
+    background: transparent;
 }
 
 .music-song[data-playing] .music-song-title {
