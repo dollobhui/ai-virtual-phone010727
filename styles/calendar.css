@@ -69,7 +69,7 @@
   cursor: pointer;
   flex-shrink: 0;
   padding: 0 10px;
-  box-shadow: 0 2px 10px rgba(23, 23, 28, 0.09),
+  box-shadow: 0 2px 10px rgba(23, 23, 28, 0.041),
     inset 0 1.5px 1.5px var(--c-calendar-glass-hi),
     inset 0 -1px 1.5px var(--c-calendar-glass-edge);
   transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -96,7 +96,7 @@
   font-size: calc(14px * var(--app-text-scale, 1));
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(23, 23, 28, 0.09),
+  box-shadow: 0 2px 10px rgba(23, 23, 28, 0.041),
     inset 0 1.5px 1.5px var(--c-calendar-glass-hi),
     inset 0 -1px 1.5px var(--c-calendar-glass-edge);
   transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -807,7 +807,7 @@
   backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--c-calendar-glass-edge);
   color: var(--c-calendar-ink);
-  box-shadow: 0 4px 14px rgba(23, 23, 28, 0.14),
+  box-shadow: 0 4px 14px rgba(23, 23, 28, 0.063),
     inset 0 1.5px 1.5px var(--c-calendar-glass-hi),
     inset 0 -1px 1.5px var(--c-calendar-glass-edge);
 }

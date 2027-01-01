@@ -1256,7 +1256,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           maxWidth: category.id === "search" ? "136px" : undefined,
                           overflow: "hidden",
                           textOverflow: "ellipsis",
-                          boxShadow: active ? "0 8px 18px rgba(255,107,0,0.22)" : "0 3px 10px rgba(0,0,0,0.018)",
+                          boxShadow: active ? "0 4px 12px rgba(255,107,0,0.12)" : "0 3px 10px rgba(0,0,0,0.018)",
                           cursor: "pointer",
                         }}
                       >
@@ -1527,7 +1527,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  boxShadow: "0 14px 30px rgba(255,107,0,0.34)",
+                  boxShadow: "0 8px 20px rgba(255,107,0,0.18)",
                   cursor: loading ? "default" : "pointer",
                 }}
               >

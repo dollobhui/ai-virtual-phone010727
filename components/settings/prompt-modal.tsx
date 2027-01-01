@@ -40,7 +40,7 @@ export function PromptModal({
                 style={{
                     backgroundColor: "var(--c-input)",
                     padding: "20px 16px 0",
-                    boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
+                    boxShadow: "0 12px 32px rgba(0,0,0,0.1)",
                     animation: "scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
                 }}
             >

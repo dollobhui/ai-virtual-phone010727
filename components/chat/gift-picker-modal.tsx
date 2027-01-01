@@ -45,7 +45,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                 className="w-[340px] max-w-[calc(100vw-32px)] max-h-[78vh] rounded-[24px] text-[var(--c-text)] overflow-hidden flex flex-col"
                 style={{
                     background: "linear-gradient(180deg, var(--c-card) 0%, color-mix(in srgb, var(--c-input) 42%, var(--c-card)) 100%)",
-                    boxShadow: "0 24px 60px rgba(0,0,0,0.24)",
+                    boxShadow: "0 16px 40px rgba(0,0,0,0.12)",
                 }}
             >
                 <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-3">

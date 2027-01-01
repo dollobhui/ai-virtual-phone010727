@@ -92,7 +92,7 @@ a {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.94);
   color: rgba(23, 75, 255, 0.66);
-  box-shadow: 0 4px 10px rgba(23, 75, 255, 0.06);
+  box-shadow: 0 4px 10px rgba(23, 75, 255, 0.027);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;

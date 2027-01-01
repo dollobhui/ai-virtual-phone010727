@@ -31,12 +31,12 @@
       #969ca4 90%,
       #a0a6ac 100%);
   box-shadow:
-    0 30px 60px rgba(60, 60, 60, 0.4),
-    0 10px 24px rgba(80, 80, 80, 0.25),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-    inset 1.5px 0 0 rgba(255, 255, 255, 0.4),
-    inset -1px 0 0 rgba(0, 0, 0, 0.18);
+    0 30px 60px rgba(60, 60, 60, 0.14),
+    0 10px 24px rgba(80, 80, 80, 0.113),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.135),
+    inset 1.5px 0 0 rgba(255, 255, 255, 0.14),
+    inset -1px 0 0 rgba(0, 0, 0, 0.081);
 }
 
 /* Inner black bezel */
@@ -61,9 +61,9 @@
   border-radius: 2px 0 0 2px;
   background: linear-gradient(90deg, #6e747a, #8e949a, #6e747a);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15),
-    -1px 0 3px rgba(0, 0, 0, 0.15);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.068),
+    -1px 0 3px rgba(0, 0, 0, 0.068);
 }
 
 /* Left side — volume buttons */
@@ -77,9 +77,9 @@
   border-radius: 2px 0 0 2px;
   background: linear-gradient(90deg, #6e747a, #8e949a, #6e747a);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15),
-    -1px 0 3px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.068),
+    -1px 0 3px rgba(0, 0, 0, 0.068),
     0 42px 0 0 #b8bcc0;
 }
 
@@ -94,9 +94,9 @@
   border-radius: 2px 0 0 2px;
   background: linear-gradient(90deg, #6e747a, #8e949a, #6e747a);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15),
-    -1px 0 3px rgba(0, 0, 0, 0.15);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.068),
+    -1px 0 3px rgba(0, 0, 0, 0.068);
 }
 
 /* Right side — power/side button */
@@ -110,9 +110,9 @@
   border-radius: 0 2px 2px 0;
   background: linear-gradient(90deg, #6e747a, #8e949a, #6e747a);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15),
-    1px 0 3px rgba(0, 0, 0, 0.15);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.068),
+    1px 0 3px rgba(0, 0, 0, 0.068);
   z-index: 1;
 }
 
@@ -530,7 +530,7 @@
   color: #fff;
   background: #ef4444;
   border: 1.5px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.099);
   font-size: calc(9.5px*var(--app-text-scale,1));
   font-weight: 850;
   line-height: 1;
@@ -699,7 +699,7 @@
   max-height: 65%;
   background: var(--c-panel);
   border-top: 1px solid var(--c-panel-border);
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.027);
   border-radius: 20px 20px 0 0;
   padding: 16px;
   display: flex;
@@ -738,7 +738,7 @@
   width: 8px;
   height: 8px;
   background: rgba(245, 253, 249, 0.96);
-  box-shadow: 0 0 0 1px rgba(241, 251, 246, 0.5);
+  box-shadow: 0 0 0 1px rgba(241, 251, 246, 0.14);
 }
 
 .dot-btn {
@@ -777,7 +777,7 @@
   position: relative;
   overflow: hidden;
   z-index: 2;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.027);
 }
 
 
@@ -904,7 +904,7 @@
   font-size: calc(11.7px*var(--app-text-scale,1));
   line-height: 1.35;
   text-align: center;
-  box-shadow: 0 12px 24px rgba(60, 60, 60, 0.18);
+  box-shadow: 0 12px 24px rgba(60, 60, 60, 0.081);
   pointer-events: none;
 }
 
@@ -1130,7 +1130,7 @@
   transform: scale(1.16);
   box-shadow:
     0 0 0 2.5px color-mix(in srgb, var(--c-desktop-icon, #ffffff) 65%, transparent),
-    0 6px 22px rgba(0, 0, 0, 0.25);
+    0 6px 22px rgba(0, 0, 0, 0.113);
   transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
 }
 .edit-mode .icon-item.merge-target {
@@ -1188,7 +1188,7 @@
   /* 平面实色面板 + 细边框 + 轻阴影（无实时模糊） */
   background: var(--c-panel);
   border: 1px solid var(--c-home-border);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.054);
   animation: folder-panel-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative;
   overflow: hidden;
@@ -1208,7 +1208,7 @@
 .phone-shell[data-icon-effect="glass"] .folder-panel {
   background: color-mix(in srgb, var(--c-panel) 92%, var(--c-desktop-icon-bg, #c7b8ff));
   border: 1px solid var(--c-home-border);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.054);
 }
 
 

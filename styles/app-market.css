@@ -18,8 +18,8 @@
   --am-tint-strong: rgba(0, 122, 255, 0.12);
   --am-hairline: rgba(60, 60, 67, 0.13);
   --am-shadow-sm: 0 2px 10px rgba(20, 30, 60, 0.05);
-  --am-shadow-md: 0 6px 22px rgba(20, 30, 60, 0.08);
-  --am-shadow-glow: 0 8px 24px rgba(0, 122, 255, 0.24);
+  --am-shadow-md: 0 6px 22px rgba(20, 30, 60, 0.036);
+  --am-shadow-glow: 0 8px 24px rgba(0, 122, 255, 0.108);
   --am-neutral-fill: rgba(60, 60, 67, 0.09);
   --am-neutral-fill-active: rgba(60, 60, 67, 0.15);
 }
@@ -91,7 +91,7 @@
   background: rgba(255, 255, 255, 0.45);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: 0 2px 7px rgba(20, 30, 60, 0.07), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  box-shadow: 0 2px 7px rgba(20, 30, 60, 0.032), inset 0 1px 1px rgba(255, 255, 255, 0.14);
   transition: background 0.15s;
 }
 
@@ -157,7 +157,7 @@
   backdrop-filter: blur(22px) saturate(180%);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   border: 0.5px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 2px 9px rgba(20, 30, 60, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  box-shadow: 0 2px 9px rgba(20, 30, 60, 0.027), inset 0 1px 1px rgba(255, 255, 255, 0.14);
 }
 
 .app-market-tab {
@@ -284,7 +284,7 @@
 }
 
 .app-market-search:focus-within {
-  box-shadow: var(--am-shadow-sm), 0 0 0 3px rgba(0, 122, 255, 0.12);
+  box-shadow: var(--am-shadow-sm), 0 0 0 3px rgba(0, 122, 255, 0.054);
 }
 
 .app-market-search input {
@@ -643,7 +643,7 @@
 .app-market-primary {
   color: #ffffff;
   background: var(--am-grad);
-  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.26);
+  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.117);
 }
 
 .app-market-secondary {
@@ -728,7 +728,7 @@
 
 .am-form-field input:focus,
 .am-form-field textarea:focus {
-  box-shadow: var(--am-shadow-sm), 0 0 0 3px rgba(0, 122, 255, 0.12);
+  box-shadow: var(--am-shadow-sm), 0 0 0 3px rgba(0, 122, 255, 0.054);
 }
 
 .am-file-grid {
@@ -1013,7 +1013,7 @@
   flex-direction: column;
   background: var(--am-surface);
   color: var(--am-text);
-  box-shadow: 0 -2px 40px rgba(53, 44, 61, 0.16);
+  box-shadow: 0 -2px 40px rgba(53, 44, 61, 0.072);
 }
 
 .app-market-sheet-body {
@@ -1354,7 +1354,7 @@
 
 .app-market-guide-text:focus {
   border-color: rgba(0, 122, 255, 0.42);
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.054);
 }
 
 /* ========================= */
@@ -1425,7 +1425,7 @@
   background: rgba(255, 255, 255, 0.42);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: 0 1px 6px rgba(20, 30, 60, 0.1), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 6px rgba(20, 30, 60, 0.045), inset 0 0.5px 0.5px rgba(255, 255, 255, 0.14);
 }
 
 .custom-app-runner-capsule .cap-btn {
@@ -1497,7 +1497,7 @@
   padding: 22px 20px;
   border-radius: 18px;
   background: var(--c-card, #ffffff);
-  box-shadow: 0 6px 24px rgba(20, 30, 60, 0.08);
+  box-shadow: 0 6px 24px rgba(20, 30, 60, 0.036);
   text-align: center;
 }
 
