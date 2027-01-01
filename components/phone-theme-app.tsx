@@ -655,9 +655,9 @@ export function PhoneThemeApp({
 
 type ColorItem = { key: string; label: string; defaultValue: string };
 const COLOR_ITEMS: ColorItem[] = [
-  { key: "--c-header-bg", label: "标题栏", defaultValue: "#FFFFFF" },
-  { key: "--c-page-body-bg", label: "内容区", defaultValue: "#FFFFFF" },
-  { key: "--c-card", label: "卡片", defaultValue: "#F6F6F8" },
+  { key: "--c-header-bg", label: "标题栏", defaultValue: "#FCFCFC" },
+  { key: "--c-page-body-bg", label: "内容区", defaultValue: "#FCFCFC" },
+  { key: "--c-card", label: "卡片", defaultValue: "#FFFFFF" },
   { key: "--c-card-border", label: "卡片边框", defaultValue: "#ECECF0" },
   { key: "--c-panel", label: "面板", defaultValue: "#FFFFFF" },
   { key: "--c-panel-border", label: "面板边框", defaultValue: "#D9DADB" },

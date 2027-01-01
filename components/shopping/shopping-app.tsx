@@ -1035,13 +1035,13 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
           minWidth: 0,
           maxWidth: "100%",
           boxSizing: "border-box",
-          background: "#f6f6f8",
+          background: "#ffffff",
           borderRadius: "16px",
           padding: "12px",
           display: "flex",
           flexDirection: "column",
           textAlign: "left",
-          border: "none",
+          border: "1px solid #ececf0",
 
           position: "relative",
           cursor: "pointer",
@@ -1115,7 +1115,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
   }
 
   return (
-    <div className="cp-shopping-module" style={{ background: "#ffffff", fontFamily: "sans-serif" }}>
+    <div className="cp-shopping-module" style={{ background: "#fcfcfc", fontFamily: "sans-serif" }}>
       <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px" }}>
         {!selectedProduct && !activeOrder && selectedTab === "home" ? (
           <>
@@ -1343,7 +1343,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           }}
                           role="button"
                           tabIndex={0}
-                          style={{ width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", background: "#f6f6f8", borderRadius: "16px", padding: "16px", display: "flex", alignItems: "center", border: "none", gap: "16px", textAlign: "left", cursor: "pointer" }}
+                          style={{ width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", background: "#ffffff", borderRadius: "16px", padding: "16px", display: "flex", alignItems: "center", border: "1px solid #ececf0", gap: "16px", textAlign: "left", cursor: "pointer" }}
                         >
                           <div style={{ width: "80px", height: "80px", background: "#f5f5f5", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(36px*var(--app-text-scale,1))", flexShrink: 0 }}>
                             {item.previewIcon}
@@ -1435,7 +1435,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                           setTranslationPreview(null);
                           setSelectedOrderId(order.id);
                         }}
-                        style={{ width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", background: "#f6f6f8", borderRadius: "16px", padding: "16px 20px", display: "flex", flexDirection: "column", border: "none", textAlign: "left", gap: "8px", lineHeight: 1.25 }}
+                        style={{ width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", background: "#ffffff", borderRadius: "16px", padding: "16px 20px", display: "flex", flexDirection: "column", border: "1px solid #ececf0", textAlign: "left", gap: "8px", lineHeight: 1.25 }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                           <strong style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "#222" }}>{order.merchantLabel}</strong>
@@ -1484,7 +1484,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               )}
             </div>
 
-            <nav style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "#ffffff", display: "flex", justifyContent: "space-around", padding: "12px 0 calc(12px + env(safe-area-inset-bottom, 0px))", borderTop: "1px solid #eaeaea", zIndex: 10 }}>
+            <nav style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "#fcfcfc", display: "flex", justifyContent: "space-around", padding: "12px 0 calc(12px + env(safe-area-inset-bottom, 0px))", borderTop: "1px solid #eaeaea", zIndex: 10 }}>
               {SHOPPING_TABS.map(tab => {
                 const Icon = tab.icon;
                 const active = selectedTab === tab.id;
@@ -1538,8 +1538,8 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         )}
 
         {selectedProduct && (
-          <div style={{ position: "absolute", inset: 0, zIndex: 20, background: "#fff", display: "flex", flexDirection: "column", overflowY: "auto" }}>
-            <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px", background: "#fff" }}>
+          <div style={{ position: "absolute", inset: 0, zIndex: 20, background: "#fcfcfc", display: "flex", flexDirection: "column", overflowY: "auto" }}>
+            <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", height: "var(--page-header-content-height, 42px)", marginTop: "var(--page-header-safe-top, 48px)", padding: "1px 24px", background: "#fcfcfc" }}>
               <button type="button" aria-label="返回" onClick={backAction} style={{ background: "#fff", width: "34px", height: "34px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", color: "#333", border: "1px solid #eee",  }}>
                 <ChevronLeft size={20} />
               </button>
@@ -1548,7 +1548,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 <Heart size={17} fill={savedIds.has(selectedProduct.id) ? "white" : "none"} />
               </button>
             </header>
-            <div style={{ position: "relative", width: "100%", height: "220px", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(72px*var(--app-text-scale,1))" }}>
+            <div style={{ position: "relative", width: "100%", height: "220px", background: "#f6f6f8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(72px*var(--app-text-scale,1))" }}>
               {selectedProduct.previewIcon}
             </div>
 
@@ -1605,8 +1605,8 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
         )}
 
         {activeOrder && (
-          <div style={{ position: "absolute", inset: 0, zIndex: 20, background: "#ffffff", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <header style={{ flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--page-header-safe-top, 48px) 24px 16px", background: "#ffffff", borderBottom: "1px solid #f0f0f0", zIndex: 1 }}>
+          <div style={{ position: "absolute", inset: 0, zIndex: 20, background: "#fcfcfc", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+            <header style={{ flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--page-header-safe-top, 48px) 24px 16px", background: "#fcfcfc", borderBottom: "1px solid #f0f0f0", zIndex: 1 }}>
               <button type="button" aria-label="返回" onClick={backAction} style={{ width: "40px", height: "40px", borderRadius: "50%", border: "1px solid #eaeaea", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#333" }}>
                 <ChevronLeft size={20} strokeWidth={2.5} />
               </button>
@@ -1615,7 +1615,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
             </header>
 
             <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div style={{ background: "#f6f6f8", borderRadius: "20px", padding: "20px", }}>
+              <div style={{ background: "#ffffff", border: "1px solid #ececf0", borderRadius: "20px", padding: "20px", }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
                   <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#999" }}>Order Status</span>
                   <span style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: activeOrderShipping?.statusLabel === "已到货" ? "#16a34a" : "#ff6b00", fontWeight: 600 }}>{activeOrderShipping?.statusLabel ?? activeOrder.statusLabel}</span>
@@ -1641,7 +1641,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
               </div>
 
               {activeOrderShipping?.timeline.length ? (
-                <div style={{ background: "#f6f6f8", borderRadius: "20px", padding: "20px", }}>
+                <div style={{ background: "#ffffff", border: "1px solid #ececf0", borderRadius: "20px", padding: "20px", }}>
                   <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", margin: "0 0 16px 0" }}>物流进度</h4>
                   <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                     {activeOrderShipping.timeline.map((event, index) => {
@@ -1674,7 +1674,7 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                     key={item.id}
                     type="button"
                     onClick={() => openProduct(item, { tagLabel: activeOrderShipping?.statusLabel ?? activeOrder.statusLabel })}
-                    style={{ background: "#f6f6f8", borderRadius: "16px", padding: "12px", display: "flex", alignItems: "flex-start", border: "none", gap: "12px", textAlign: "left" }}
+                    style={{ background: "#ffffff", borderRadius: "16px", padding: "12px", display: "flex", alignItems: "flex-start", border: "1px solid #ececf0", gap: "12px", textAlign: "left" }}
                   >
                     <div style={{ width: "60px", height: "60px", background: "#f5f5f5", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(28px*var(--app-text-scale,1))", flexShrink: 0 }}>
                       {item.previewIcon}
@@ -1690,12 +1690,12 @@ export function ShoppingApp({ onClose, visible = true, onIdle, onBusyChange }: S
                 ))}
               </div>
 
-              <div style={{ background: "#f6f6f8", borderRadius: "20px", padding: "20px", }}>
+              <div style={{ background: "#ffffff", border: "1px solid #ececf0", borderRadius: "20px", padding: "20px", }}>
                 <h4 style={{ fontSize: "calc(13px*var(--app-text-scale,1))", fontWeight: "bold", color: "#222", marginBottom: "8px" }}>Order Note</h4>
                 <p style={{ fontSize: "calc(12px*var(--app-text-scale,1))", color: "#666", margin: 0 }}><CheckPhoneBilingualText text={activeOrder.note} tone="shopping" /></p>
               </div>
 
-              <div style={{ background: "#f6f6f8", borderRadius: "20px", padding: "20px", marginTop: "auto" }}>
+              <div style={{ background: "#ffffff", border: "1px solid #ececf0", borderRadius: "20px", padding: "20px", marginTop: "auto" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(12px*var(--app-text-scale,1))", color: "#666", marginBottom: "12px" }}>
                   <span>Total Items</span>
                   <span style={{ color: "#222", fontWeight: 500 }}>{activeOrder.items.length}</span>

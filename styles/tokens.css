@@ -5,11 +5,11 @@
      ═══════════════════════════════════════════ */
 
   /* ── 核心 16 色 ── */
-  --c-header-bg: #FFFFFF;
+  --c-header-bg: #FCFCFC;
   /* 标题栏底色 */
-  --c-page-body-bg: #FFFFFF;
+  --c-page-body-bg: #FCFCFC;
   /* 页面内容区底色 */
-  --c-card: #F6F6F8;
+  --c-card: #FFFFFF;
   /* 选项卡片底色 */
   --c-card-border: #ECECF0;
   /* 选项卡片边框 */
@@ -70,8 +70,8 @@
   --c-icon-story: #8B6F5266;
 
   /* ── 音乐色 (白色面板 · 白底浅灰卡 + 珊瑚红点缀) ── */
-  --c-music-bg: #FFFFFF;
-  /* 页面底色（白） */
+  --c-music-bg: #FCFCFC;
+  /* 页面底色（近白） */
   --c-music-bg-mint: rgba(0, 0, 0, 0.02);
   /* 背景渐变·浅灰光 */
   --c-music-bg-cream: rgba(0, 0, 0, 0.015);
@@ -116,7 +116,7 @@
   /* 已点赞红心 */
 
   /* ── 日历色（v2 · 黑白灰色块 + 糖果事件色，默认 = light 主题） ── */
-  --c-calendar-bg: #FFFFFF;
+  --c-calendar-bg: #FCFCFC;
   /* 页面底色 */
   --c-calendar-surface: #F1F0EC;
   /* 灰色块（按钮/胶囊/次级底） */
@@ -248,10 +248,10 @@
    用户可通过聊天页面 CSS 编辑器覆盖
    ═══════════════════════════════════════════ */
 .chat-app {
-  --c-header-bg: #FFFFFF;
-  --c-page-body-bg: #FFFFFF;
-  --c-card: #F6F6F8;
-  --c-card-border: #F0F0F0;
+  --c-header-bg: #FCFCFC;
+  --c-page-body-bg: #FCFCFC;
+  --c-card: #FFFFFF;
+  --c-card-border: #ECECF0;
   --c-polaroid: #FEFEFE;
   --c-polaroid-back: #F0F0F0;
   --c-panel: #FFFFFF;

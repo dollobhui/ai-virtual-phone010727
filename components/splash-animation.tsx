@@ -19,7 +19,7 @@ const T = {
 
 const KLEIN = "#174BFF";
 const KLEIN_DEEP = "#0B2ED8";
-const PAPER = "#FFFFFF";
+const PAPER = "#FCFCFC";
 const INK = "#1A1A1A";
 const FONT_UI = "\"Inter\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif";
 const FONT_SERIF = "\"Instrument Serif\", Georgia, \"Times New Roman\", serif";

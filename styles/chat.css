@@ -1364,7 +1364,7 @@
 /* ── Gift Card ── */
 .chat-gift-card {
   background: #ffffff;
-  border: none;
+  border: 1px solid #1A1A1C;
   border-radius: 0;
   overflow: visible;
   margin: 2px 0 4px;
@@ -1392,7 +1392,7 @@
 /* ── Text Photo Card ── */
 .chat-photo-card {
   background: #ffffff;
-  border: none;
+  border: 1px solid #1A1A1C;
   border-radius: 0;
   overflow: visible;
   margin: 2px 0 4px;
@@ -1747,7 +1747,7 @@
   overflow: hidden;
   background: #ffffff;
   color: var(--cac-ink);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid #1A1A1C;
   cursor: pointer;
   transition: transform 0.18s ease;
   -webkit-tap-highlight-color: transparent;
@@ -2029,7 +2029,7 @@
   width: min(272px, calc(100vw - 96px));
   border-radius: 0;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid #1A1A1C;
   background: #ffffff;
   cursor: pointer;
 }
@@ -2055,26 +2055,22 @@
 
 /* ── Music Share Card (uses --c-music-* tokens) ── */
 
-/* 聊天里的音乐/文件卡片沿用聊天自己的配色。tokens.css 的全局月光暗色板是给
-   全屏播放器的，2026-08-09 提取全局变量后意外漏进聊天卡片（白字浅底看不清）；
-   这里按提取前的兜底值把聊天卡片锁回原样，音乐 App 不受影响。 */
+/* 聊天里的音乐/文件卡片：白底 + 黑色细描边，黑灰文字（与白色界面统一） */
 .chat-music-share-card,
 .chat-media-file-wrap,
 .chat-media-file-card {
-  /* 值 = 2026-07-09 首发版 tokens.css 的"龙井绿"浅色板（8/9 播放器改月光暗色板前的原样） */
-  --c-music-surface: rgba(255, 255, 255, 0.3);
-  --c-music-surface-solid: rgba(255, 255, 255, 0.55);
-  --c-music-text: #2b3d31;
-  --c-music-accent: #5b7b64;
+  --c-music-surface: #F6F6F8;
+  --c-music-surface-solid: #ECECF0;
+  --c-music-text: #1A1A1C;
+  --c-music-accent: #8A8A93;
 }
 
 .chat-music-share-card {
   width: 220px;
   border-radius: 16px;
   overflow: hidden;
-  background: var(--c-music-surface, rgba(255,255,255,0.06));
-  border: 1px solid var(--c-music-surface-solid, rgba(255,255,255,0.12));
-  backdrop-filter: blur(16px);
+  background: #ffffff;
+  border: 1px solid #1A1A1C;
   box-shadow: none;
 }
 
@@ -2089,7 +2085,7 @@
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: var(--c-music-surface-solid, rgba(255,255,255,0.12));
+  background: var(--c-music-surface-solid, #ECECF0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2104,7 +2100,7 @@
 .chat-music-share-title {
   font-size: calc(11.7px*var(--app-text-scale,1));
   font-weight: 600;
-  color: var(--c-music-text, #2d3b36);
+  color: var(--c-music-text, #1A1A1C);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2112,7 +2108,7 @@
 
 .chat-music-share-artist {
   font-size: calc(9.9px*var(--app-text-scale,1));
-  color: var(--c-music-accent, #7c9a92);
+  color: var(--c-music-accent, #8A8A93);
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
@@ -2124,8 +2120,8 @@
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
-  border-top: 1px solid var(--c-music-surface, rgba(255,255,255,0.08));
-  color: var(--c-music-accent, #7c9a92);
+  border-top: 1px solid var(--c-music-surface, #F6F6F8);
+  color: var(--c-music-accent, #8A8A93);
   font-size: calc(9px*var(--app-text-scale,1));
   opacity: 0.7;
 }
@@ -2136,9 +2132,8 @@
   width: 220px;
   border-radius: 16px;
   overflow: hidden;
-  background: var(--c-music-surface, rgba(255,255,255,0.06));
-  border: 1px solid var(--c-music-surface-solid, rgba(255,255,255,0.12));
-  backdrop-filter: blur(16px);
+  background: #ffffff;
+  border: 1px solid #1A1A1C;
 }
 
 .chat-media-file-audio {
@@ -2156,7 +2151,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--c-music-accent, #7c9a92);
+  background: var(--c-music-accent, #8A8A93);
   color: #fff;
   border: none;
   display: flex;
@@ -2180,7 +2175,7 @@
 .chat-media-file-title {
   font-size: calc(11.7px*var(--app-text-scale,1));
   font-weight: 600;
-  color: var(--c-music-text, #2d3b36);
+  color: var(--c-music-text, #1A1A1C);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2188,7 +2183,7 @@
 
 .chat-media-file-time {
   font-size: calc(9.9px*var(--app-text-scale,1));
-  color: var(--c-music-accent, #7c9a92);
+  color: var(--c-music-accent, #8A8A93);
   margin-top: 3px;
   font-variant-numeric: tabular-nums;
 }
@@ -2196,7 +2191,7 @@
 .chat-media-file-progress {
   height: 3px;
   border-radius: 1.5px;
-  background: var(--c-music-surface-solid, rgba(255,255,255,0.15));
+  background: var(--c-music-surface-solid, #ECECF0);
   margin-top: 12px;
   cursor: pointer;
   position: relative;
@@ -2205,7 +2200,7 @@
 .chat-media-file-progress-fill {
   height: 100%;
   border-radius: 1.5px;
-  background: var(--c-music-accent, #7c9a92);
+  background: var(--c-music-accent, #8A8A93);
   transition: width 0.1s linear;
 }
 
@@ -2262,7 +2257,7 @@
   border-radius: 50%;
   border: none;
   background: rgba(160, 160, 160, 0.18);
-  color: var(--c-music-accent, #7c9a92);
+  color: var(--c-music-accent, #8A8A93);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2283,7 +2278,7 @@
   gap: 8px;
   padding: 14px;
   cursor: pointer;
-  color: var(--c-music-text, #2d3b36);
+  color: var(--c-music-text, #1A1A1C);
 }
 
 .chat-media-file-generic:active {
@@ -2297,7 +2292,7 @@
   overflow: hidden;
   border-radius: 8px;
   background: #ffffff;
-  border: none;
+  border: 1px solid #1A1A1C;
 }
 
 .chat-xhs-share-head {

@@ -306,9 +306,8 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
+    background: #FFFFFF;
     border: 1px solid var(--c-music-surface-solid);
-    box-shadow: 0 4px 12px var(--c-music-accent-dim);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1056,10 +1055,9 @@
     border-radius: 36px;
     overflow: hidden;
 
-    /* 平面实色 */
-    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
-    box-shadow: 0 4px 16px var(--c-music-accent-dim);
-    border: 1px solid var(--c-music-surface);
+    /* 平面实色：白底 + 黑色细描边 */
+    background: #FFFFFF;
+    border: 1px solid #1A1A1C;
 }
 
 .music-float[data-dismissing] {
@@ -4158,8 +4156,6 @@
 /* Floating action buttons sit above the docked bottom stack */
 .music-fab-add {
     z-index: 45;
-    background: #FFFFFF;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -4276,13 +4272,9 @@
     border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-/* 评论输入栏与悬浮按钮同样自适应 */
+/* 评论输入栏同样自适应 */
 .mcmt-input-bar {
     background: var(--c-music-bg);
-}
-
-.music-fab-add {
-    background: #FFFFFF;
 }
 
 /* ═══════════════════════════════════════════════════════
