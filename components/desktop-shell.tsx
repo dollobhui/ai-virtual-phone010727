@@ -1,5 +1,4 @@
 "use client";
-import dynamic from "next/dynamic";
 import { ScreenShareWindow } from "./chat/screen-share-window";
 import { getScreenShare, subscribeScreenShare } from "@/lib/screen-share";
 
@@ -132,16 +131,13 @@ import type { ChatSharePayload } from "@/lib/chat-share";
 import { completePendingMcpOAuthCallback } from "@/lib/tool-executor";
 import { LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 
-function AppLoading() {
-  return <div role="status" className="flex justify-center items-center h-full"><LoaderCircle className="animate-spin" aria-label="加载中" /></div>;
-}
+import { ResourceHubApp } from "@/components/resource-hub/resource-hub-app";
+import { StoryApp } from "@/components/story/story-app";
+import ReadingApp from "@/components/reading/reading-app";
+import { ShoppingApp } from "@/components/shopping/shopping-app";
+import { AppMarketApp } from "@/components/app-market/app-market-app";
+import { VnApp } from "@/components/vn/vn-app";
 
-const ResourceHubApp = dynamic(() => import("@/components/resource-hub/resource-hub-app").then(module => module.ResourceHubApp), { loading: AppLoading });
-const StoryApp = dynamic(() => import("@/components/story/story-app").then(module => module.StoryApp), { loading: AppLoading });
-const ReadingApp = dynamic(() => import("@/components/reading/reading-app").then(module => module.default), { loading: AppLoading });
-const ShoppingApp = dynamic(() => import("@/components/shopping/shopping-app").then(module => module.ShoppingApp), { loading: AppLoading });
-const AppMarketApp = dynamic(() => import("@/components/app-market/app-market-app").then(module => module.AppMarketApp), { loading: AppLoading });
-const VnApp = dynamic(() => import("@/components/vn/vn-app").then(module => module.VnApp), { loading: AppLoading });
 const EMOJI_FONTS = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla"';
 
 const ICON_LAYOUT_STORAGE_KEY = "ai_phone_icon_layout_v2";
@@ -2361,6 +2357,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
   // Mini chat window state
   const [showMiniChat, setShowMiniChat] = useState(false);
+  const [miniChatMounted, setMiniChatMounted] = useState(false);
   const [miniSharePayload, setMiniSharePayload] = useState<ChatSharePayload | null>(null);
   const miniSessionRef = useRef<ChatSession | null>(null);
   const handleMiniChatClose = useCallback(() => { setShowMiniChat(false); setMiniSharePayload(null); }, []);
@@ -2380,6 +2377,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       const detail = (e as CustomEvent).detail;
       if (detail?.share) setMiniSharePayload(detail.share);
       else setMiniSharePayload(null);
+      setMiniChatMounted(true);
       setShowMiniChat(true);
     };
     window.addEventListener("open-mini-chat", handler);
@@ -4380,7 +4378,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
 
               {screenShareId && <ScreenShareWindow key={screenShareId} sessionId={screenShareId} />}
               {/* Mini chat window — persists across music pages */}
-              <MiniAppWindow
+              {miniChatMounted && <MiniAppWindow
                 title={miniSharePayload?.type === "music" && miniSharePayload.together ? "一起听 · 选择角色" : "聊天"}
                 visible={showMiniChat}
                 onClose={handleMiniChatClose}
@@ -4393,7 +4391,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
                   sharePayload={miniSharePayload}
                   onShareDone={handleMiniShareDone}
                 />
-              </MiniAppWindow>
+              </MiniAppWindow>}
 
               <div
                 ref={workspaceRef}

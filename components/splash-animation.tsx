@@ -86,13 +86,13 @@ export function SplashAnimation() {
     const canvas: HTMLCanvasElement = canvasEl;
     const ctx: CanvasRenderingContext2D = context;
     const supportsCanvasFilter = typeof (ctx as CanvasRenderingContext2D & { filter?: string }).filter === "string";
-    const useSoftEdgeFallback =
-      !supportsCanvasFilter ||
-      window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const isTouchDevice = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const useSoftEdgeFallback = !supportsCanvasFilter || isTouchDevice;
 
     let W = 0;
     let H = 0;
     let raf = 0;
+    let lastFrame = -Infinity;
     let resizeTimer = 0;
     let startTime = 0;
     let pausedElapsed = 0;
@@ -101,7 +101,7 @@ export function SplashAnimation() {
     const charsSpawnedFor = new Set<Bubble>();
 
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2);
       const r = stage.getBoundingClientRect();
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
@@ -484,6 +484,12 @@ export function SplashAnimation() {
 
     function frame(now: number) {
       if (!isAnimating || document.visibilityState === "hidden") return;
+      // Avoid rendering twice as often on high-refresh-rate mobile screens.
+      if (isTouchDevice && now - lastFrame < 15) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      lastFrame = now;
       const t = now - startTime;
       ctx.fillStyle = PAPER;
       ctx.fillRect(0, 0, W, H);
@@ -526,6 +532,7 @@ export function SplashAnimation() {
     function startAnimation(elapsed = 0) {
       stopAnimation();
       init(elapsed);
+      lastFrame = -Infinity;
       isAnimating = true;
       frame(performance.now());
     }

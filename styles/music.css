@@ -1053,11 +1053,19 @@
     width: 72px;
     height: 72px;
     border-radius: 36px;
-    overflow: hidden;
 
-    /* 平面实色：白底 + 黑色细描边 */
+    /* Keep the solid face and outline separate from the clipped contents. */
+    border: 1px solid transparent;
+}
+.music-float::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
     background: #FFFFFF;
     border: 1px solid #1A1A1C;
+    pointer-events: none;
+    z-index: 0;
 }
 
 .music-float[data-dismissing] {
@@ -1074,10 +1082,14 @@
 }
 
 .music-float-inner {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
-    width: 260px;
+    width: 100%;
     height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
     padding: 0 12px;
     box-sizing: border-box;
     /* Center 56px cover in 72px outer (content area 70px after 1px border): (70-56)/2 = 7px */
@@ -1106,10 +1118,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.music-float-cover-wrap[data-playing] {
-    animation: music-vinyl-spin 8s linear infinite;
 }
 
 .music-float-vinyl-groove {
@@ -1267,18 +1275,6 @@
     to {
         opacity: 1;
         transform: translateY(0);
-    }
-}
-
-@keyframes music-float-in {
-    from {
-        opacity: 0;
-        transform: scale(0.5);
-    }
-
-    to {
-        opacity: 1;
-        transform: scale(1);
     }
 }
 

@@ -792,10 +792,27 @@ function normalizeLegacyTextToolHistory(messages: ChatMessage[]): {
     items: ChatMessage[];
     changedMessages: ChatMessage[];
 } {
+    // Modern messages have already been normalized. Avoid sorting and copying
+    // the entire history at every launch when no legacy tool records remain.
+    if (!messages.some(message =>
+        (message.mediaType === "tool_result" && !message.nativeToolResult &&
+            (message.role === "user" || message.role === "assistant")) ||
+        (message.role === "assistant" && message.mediaType === "tool_notice" &&
+            message.rawResponseText && message.responseBatchId)
+    )) {
+        return { items: messages, changedMessages: [] };
+    }
     const byId = new Map(messages.map(message => [message.id, message]));
     const changed = new Map<string, ChatMessage>();
     const added: ChatMessage[] = [];
     const sorted = [...messages].sort(compareChatMessages);
+    const noticesBySession = new Map<string, ChatMessage[]>();
+    for (const message of sorted) {
+        if (message.role !== "assistant" || message.mediaType !== "tool_notice") continue;
+        const notices = noticesBySession.get(message.sessionId);
+        if (notices) notices.push(message);
+        else noticesBySession.set(message.sessionId, [message]);
+    }
 
     for (const original of sorted) {
         const current = byId.get(original.id) || original;
@@ -812,7 +829,7 @@ function normalizeLegacyTextToolHistory(messages: ChatMessage[]): {
         if (!directiveText) continue;
 
         const currentTime = parseIsoTime(current.createdAt);
-        const candidateCopies = sorted
+        const candidateCopies = (noticesBySession.get(current.sessionId) || [])
             .map(message => byId.get(message.id) || message)
             .filter(message => {
                 if (
@@ -887,7 +904,7 @@ function normalizeLegacyTextToolHistory(messages: ChatMessage[]): {
         const directiveText = extractTextToolDirectiveText(current.rawResponseText);
         if (!directiveText) continue;
 
-        const batchCopies = sorted
+        const batchCopies = (noticesBySession.get(current.sessionId) || [])
             .map(message => byId.get(message.id) || message)
             .filter(message =>
                 message.sessionId === current.sessionId
