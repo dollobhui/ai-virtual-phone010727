@@ -33,6 +33,13 @@ export type PhoneChatAppProps = {
 
 export const PhoneChatApp = memo(function PhoneChatApp({ visible = true, onClose, initialSessionId, onSessionChange, sharePayload, onShareDone }: PhoneChatAppProps) {
     const [activeTab, setActiveTab] = useState<TabKey>("messages");
+    // Keep visited tabs mounted (hidden) so switching back doesn't remount
+    // the whole page and re-run its data loads; each tab already listens
+    // for its own update events while hidden.
+    const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<TabKey>>(() => new Set(["messages"]));
+    useEffect(() => {
+        setVisitedTabs(prev => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)));
+    }, [activeTab]);
     const [activeSession, setActiveSession] = useState<ChatSession | null>(null);
     const [activeMascot, setActiveMascot] = useState(false);
     // Chat app-level custom CSS (affects all chat pages, lower priority than per-session CSS)
@@ -256,8 +263,8 @@ export const PhoneChatApp = memo(function PhoneChatApp({ visible = true, onClose
             {chatAppCSS && <SessionCustomCSS css={chatAppCSS} scope=".chat-app" />}
             {/* The Main Content Area */}
             <div className="chat-main-content relative flex-1 flex flex-col overflow-hidden" {...(activeSession || activeMascot ? { "data-covered-by-room": "" } : {})}>
-                {activeTab === "messages" && <ChatMessageList onCloseApp={onClose} activeSession={activeSession} onSelectSession={sharePayload?.type === "music" && sharePayload.together ? handleSelectContact : (session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} />}
-                {activeTab === "contacts" && (
+                {visitedTabs.has("messages") && (<div className="relative flex-1 flex flex-col overflow-hidden" style={{ display: activeTab === "messages" ? undefined : "none" }}><ChatMessageList onCloseApp={onClose} activeSession={activeSession} onSelectSession={sharePayload?.type === "music" && sharePayload.together ? handleSelectContact : (session) => { setActiveMascot(false); setActiveSession(session); }} onSelectMascot={handleSelectMascot} /></div>)}
+                {visitedTabs.has("contacts") && (<div className="relative flex-1 flex flex-col overflow-hidden" style={{ display: activeTab === "contacts" ? undefined : "none" }}>
                     <ChatContactsList
                         onCloseApp={onClose}
                         onSelectSession={handleSelectContact}
@@ -273,10 +280,9 @@ export const PhoneChatApp = memo(function PhoneChatApp({ visible = true, onClose
                             setActiveSession(session);
                             setActiveTab("messages");
                         }}
-                    />
-                )}
-                {activeTab === "feeds" && <MomentsFeed onCloseApp={onClose} />}
-                {activeTab === "me" && <UserProfilePanel onClose={() => setActiveTab("messages")} />}
+                    /></div>)}
+                {visitedTabs.has("feeds") && (<div className="relative flex-1 flex flex-col overflow-hidden" style={{ display: activeTab === "feeds" ? undefined : "none" }}><MomentsFeed onCloseApp={onClose} /></div>)}
+                {visitedTabs.has("me") && (<div className="relative flex-1 flex flex-col overflow-hidden" style={{ display: activeTab === "me" ? undefined : "none" }}><UserProfilePanel onClose={() => setActiveTab("messages")} /></div>)}
             </div>
 
             {/* Bottom Navigation Bar — hide when inside a chat room */}

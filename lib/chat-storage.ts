@@ -540,13 +540,14 @@ export function reindexSessionMessageOrdersByTime(sessionId: string): void {
 }
 
 export function getLastVisibleSessionMessage(sessionId: string): ChatMessage | null {
-    const messages = getSortedSessionMessages(sessionId);
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-        const msg = messages[i];
-        if (!isSessionPreviewCandidate(msg)) continue;
-        return msg;
+    // Single pass for the max candidate; sorting the whole session just to
+    // read its last visible message made tab switches scan+sort 50k+ rows.
+    let best: ChatMessage | null = null;
+    for (const msg of _loadAllMessages()) {
+        if (msg.sessionId !== sessionId || !isSessionPreviewCandidate(msg)) continue;
+        if (!best || compareChatMessages(msg, best) > 0) best = msg;
     }
-    return null;
+    return best;
 }
 
 // ── Storage Keys (settings & follow-up stay in localStorage) ──
@@ -930,9 +931,17 @@ function normalizeLegacyTextToolHistory(messages: ChatMessage[]): {
 }
 
 function refreshSessionPreviewMetadata(sessions: ChatSession[]): NormalizedList<ChatSession> {
+    // One pass over all messages, keeping each session's last visible one.
+    // Per-session lookups made loadChatSessions O(sessions × messages).
+    const lastBySession = new Map<string, ChatMessage>();
+    for (const msg of _loadAllMessages()) {
+        if (!isSessionPreviewCandidate(msg)) continue;
+        const best = lastBySession.get(msg.sessionId);
+        if (!best || compareChatMessages(msg, best) > 0) lastBySession.set(msg.sessionId, msg);
+    }
     let changed = false;
     const items = sessions.map(session => {
-        const lastMsg = getLastVisibleSessionMessage(session.id);
+        const lastMsg = lastBySession.get(session.id);
         const nextLastMessageId = lastMsg?.id;
         const nextPreview = lastMsg ? getChatMessagePreview(lastMsg) : "";
         const nextUpdatedAt = lastMsg?.createdAt || session.updatedAt;
