@@ -1046,8 +1046,8 @@
     touch-action: none;
     cursor: grab;
     user-select: none;
-    transition: width 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), height 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), transform 0.25s ease-out, opacity 0.25s ease-out;
-    animation: music-float-in 0.5s var(--ease-out);
+    transition: width 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), height 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    isolation: isolate;
 
     /* Layout */
     width: 72px;
@@ -1061,6 +1061,7 @@
 }
 
 .music-float[data-dismissing] {
+    transition: transform 0.25s ease-out, opacity 0.25s ease-out;
     transform: translateX(-120%) scale(0.8);
     opacity: 0;
     pointer-events: none;
@@ -1102,8 +1103,6 @@
             var(--c-music-glass-dim) 50%,
             var(--c-music-glass-dim) 65%,
             var(--c-music-surface) 100%);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;

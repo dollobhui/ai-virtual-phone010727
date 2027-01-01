@@ -386,6 +386,7 @@ export function MomentPostCard({ post, onUpdate, onRequestDelete, onOpenCommentC
                         }}
                         onRegenerate={canRegeneratePhoto ? openPhotoPromptEditor : undefined}
                         regenerating={photoRegenerating}
+                        plain
                     />
                 )}
                 {resolvedPhotoUrl && photoRegenerating && (

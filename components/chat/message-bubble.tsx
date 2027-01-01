@@ -1848,6 +1848,7 @@ export function MediaImageWithPreview({
     onError,
     onRegenerate,
     regenerating,
+    plain,
 }: {
     url: string;
     title: string;
@@ -1855,13 +1856,14 @@ export function MediaImageWithPreview({
     onError?: () => void;
     onRegenerate?: () => void;
     regenerating?: boolean;
+    plain?: boolean;
 }) {
     const [preview, setPreview] = useState(false);
     const saveName = filename || title;
     return (
         <>
             <div className="chat-media-file-wrap">
-                <div className="chat-media-file-card chat-media-file-image" onClick={(e) => { e.stopPropagation(); setPreview(true); }}>
+                <div className={`chat-media-file-card chat-media-file-image${plain ? " chat-media-file-card--plain" : ""}`} onClick={(e) => { e.stopPropagation(); setPreview(true); }}>
                     {title && <div className="chat-media-file-title">{title}</div>}
                     <img src={url} alt={title} style={{ cursor: "pointer" }} onError={onError} />
                 </div>

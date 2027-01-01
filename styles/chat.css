@@ -2136,6 +2136,11 @@
   border: 1px solid #1A1A1C;
 }
 
+/* 动态照片不要黑描边 */
+.chat-media-file-card--plain {
+  border: none;
+}
+
 .chat-media-file-audio {
   padding: 14px;
   border-radius: 8px;
