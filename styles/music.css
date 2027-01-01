@@ -2416,8 +2416,8 @@
     z-index: 40;
     display: flex;
     padding: 8px 8px calc(18px + env(safe-area-inset-bottom, 0px));
-    background: #0d0f14;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--c-music-bg);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .music-tabbar-item {
@@ -2854,8 +2854,7 @@
     border: 1px solid var(--c-music-surface-solid);
     padding: 14px 16px;
     background:
-        radial-gradient(220px 130px at 85% 0%, rgba(140, 160, 255, 0.18), transparent 70%),
-        linear-gradient(140deg, #1b2036, #141625 70%);
+        #F6F6F8;
     flex-shrink: 0;
 }
 
@@ -2937,7 +2936,7 @@
 
 .mp-lumen {
     background-image: none;
-    background-color: #07080d;
+    background-color: var(--c-music-bg);
 }
 
 .mp-ambient {
@@ -3000,8 +2999,8 @@
     inset: 0;
     display: block;
     background:
-        radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(5, 6, 10, 0.5) 100%),
-        linear-gradient(180deg, transparent 70%, rgba(5, 6, 10, 0.45));
+        radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(0, 0, 0, 0.04) 100%),
+        linear-gradient(180deg, transparent 70%, rgba(0, 0, 0, 0.03));
 }
 
 /* Player header */
@@ -3033,8 +3032,7 @@
 }
 
 .mp-song[data-glow] {
-    color: #fff;
-    text-shadow: 0 0 12px rgba(220, 235, 255, 0.75), 0 0 32px rgba(160, 195, 255, 0.4);
+    color: var(--c-music-text);
 }
 
 .mp-artist {
@@ -3176,32 +3174,25 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     line-height: 1.7;
-    color: rgba(215, 230, 255, 0.32);
-    text-shadow: 0 0 8px rgba(170, 200, 250, 0.12);
+    color: rgba(26, 26, 28, 0.32);
     transition: color 0.35s, text-shadow 0.35s, font-size 0.35s;
     cursor: pointer;
     text-align: left;
 }
 
 .mp-lyric-line[data-near] {
-    color: rgba(220, 235, 255, 0.52);
-    text-shadow: 0 0 10px rgba(180, 208, 255, 0.25);
+    color: rgba(26, 26, 28, 0.52);
 }
 
 .mp-lyric-line[data-active] {
     font-size: calc(18.9px*var(--app-text-scale,1));
-    color: #ffffff;
+    color: var(--c-music-text);
     letter-spacing: 0.1em;
-    text-shadow: 0 0 10px rgba(235, 245, 255, 0.9), 0 0 30px rgba(170, 200, 255, 0.6), 0 0 66px rgba(130, 170, 245, 0.35);
 }
 
 @keyframes mp-breath {
-    0%, 100% {
-        text-shadow: 0 0 10px rgba(235, 245, 255, 0.9), 0 0 30px rgba(170, 200, 255, 0.6), 0 0 66px rgba(130, 170, 245, 0.35);
-    }
-    50% {
-        text-shadow: 0 0 14px rgba(235, 245, 255, 1), 0 0 44px rgba(170, 200, 255, 0.8), 0 0 88px rgba(130, 170, 245, 0.5);
-    }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.82; }
 }
 
 /* Waveform progress */
@@ -3462,7 +3453,7 @@
     display: flex;
     gap: 10px;
     padding: 13px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 }
 
 .mcmt-ava {
@@ -3537,7 +3528,7 @@
     align-items: center;
     margin-top: 8px;
     border: none;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(0, 0, 0, 0.04);
     color: #9db4e8;
     font-size: calc(10.8px*var(--app-text-scale,1));
     font-family: inherit;
@@ -3551,7 +3542,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(0, 0, 0, 0.04);
     border-radius: 10px;
     padding: 9px 12px;
 }
@@ -3611,8 +3602,8 @@
     gap: 8px;
     align-items: center;
     padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    background: #0d0f14;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    background: var(--c-music-bg);
     flex-shrink: 0;
 }
 
@@ -3622,7 +3613,7 @@
     border-radius: 999px;
     border: none;
     outline: none;
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(0, 0, 0, 0.05);
     color: var(--c-music-text);
     padding: 0 16px;
     font-size: calc(11.7px*var(--app-text-scale,1));
@@ -3677,7 +3668,7 @@
     position: relative;
     height: 236px;
     flex-shrink: 0;
-    background: linear-gradient(165deg, #232a4a, #131020 75%);
+    background: linear-gradient(165deg, #F2F3F5, #E9EAEE 75%);
 }
 
 .mart-hero-img {
@@ -3905,17 +3896,17 @@
 
 .mini-app-window {
     border-radius: 14px;
-    background: #171b28;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .mini-app-titlebar {
-    background: rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.04);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .music-float {
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -4004,11 +3995,11 @@
 }
 
 .mp-lumen .music-player-vinyl-groove {
-    border-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(0, 0, 0, 0.06);
 }
 
 .mp-lumen .music-player-vinyl-center {
-    background: #10131c;
+    background: var(--c-music-surface);
 }
 
 .mp-lumen .music-player-vinyl-dot {
@@ -4160,7 +4151,7 @@
 /* Floating action buttons sit above the docked bottom stack */
 .music-fab-add {
     z-index: 45;
-    background: #1c2030;
+    background: #FFFFFF;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
@@ -4270,12 +4261,12 @@
 
 .music-tabbar {
     background: var(--c-music-bg);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .music-now-bar {
     background: var(--c-music-bg);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 /* 评论输入栏与悬浮按钮同样自适应 */
@@ -4284,7 +4275,7 @@
 }
 
 .music-fab-add {
-    background: #161a24;
+    background: #FFFFFF;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -4393,7 +4384,7 @@
     bottom: 0;
     z-index: 40;
     background: var(--c-music-bg);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .music-bottom-dock .music-now-bar {
@@ -4468,8 +4459,7 @@
 
 .music-week-card {
     background:
-        radial-gradient(220px 130px at 85% 0%, rgba(200, 203, 212, 0.1), transparent 70%),
-        linear-gradient(140deg, #1d1d22, #151517 70%);
+        #F6F6F8;
 }
 
 .mcmt-page {
@@ -4821,7 +4811,7 @@
     border-radius: 14px;
     border: 1px solid var(--c-music-surface-solid);
     padding: 12px 14px;
-    background: var(--c-music-surface, rgba(255, 255, 255, 0.04));
+    background: var(--c-music-surface, #F6F6F8);
 }
 
 .music-mine-event-text {

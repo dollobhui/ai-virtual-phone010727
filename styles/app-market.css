@@ -5,8 +5,8 @@
 
 .app-market-app,
 .custom-app-runner {
-  --am-bg: #fbfcfe;
-  --am-surface: #ffffff;
+  --am-bg: #ffffff;
+  --am-surface: #f6f6f8;
   --am-text: #1c1d22;
   --am-text-soft: rgba(28, 29, 34, 0.56);
   --am-text-faint: rgba(28, 29, 34, 0.42);
