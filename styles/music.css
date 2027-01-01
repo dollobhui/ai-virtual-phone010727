@@ -2935,9 +2935,14 @@
    Full Player — Lumen (cover + glow lyrics)
    ══════════════════════════════════════════ */
 
+@property --mp-c1 { syntax: "<color>"; inherits: true; initial-value: rgba(130, 151, 211, 0.42); }
+@property --mp-c2 { syntax: "<color>"; inherits: true; initial-value: rgba(155, 136, 215, 0.34); }
+@property --mp-c3 { syntax: "<color>"; inherits: true; initial-value: rgba(113, 164, 184, 0.30); }
+
 .mp-lumen {
     background-image: none;
     background-color: var(--c-music-bg);
+    transition: --mp-c1 0.8s ease, --mp-c2 0.8s ease, --mp-c3 0.8s ease;
 }
 
 .mp-ambient {
@@ -2950,33 +2955,31 @@
 .mp-blob {
     position: absolute;
     border-radius: 50%;
-    filter: blur(70px);
-    transition: background 0.8s ease;
     display: block;
 }
 
 .mp-blob-1 {
-    width: 340px;
-    height: 340px;
-    left: -90px;
-    top: -110px;
-    background: var(--mp-c1, rgba(88, 116, 196, 0.55));
+    width: 520px;
+    height: 520px;
+    left: -180px;
+    top: -200px;
+    background: radial-gradient(circle closest-side, var(--mp-c1, rgba(130, 151, 211, 0.42)) 0%, transparent 72%);
 }
 
 .mp-blob-2 {
-    width: 300px;
-    height: 300px;
-    right: -80px;
-    top: 290px;
-    background: var(--mp-c2, rgba(122, 96, 202, 0.42));
+    width: 460px;
+    height: 460px;
+    right: -160px;
+    top: 210px;
+    background: radial-gradient(circle closest-side, var(--mp-c2, rgba(155, 136, 215, 0.34)) 0%, transparent 72%);
 }
 
 .mp-blob-3 {
-    width: 280px;
-    height: 280px;
-    left: 40px;
-    bottom: -90px;
-    background: var(--mp-c3, rgba(66, 134, 160, 0.38));
+    width: 430px;
+    height: 430px;
+    left: -35px;
+    bottom: -165px;
+    background: radial-gradient(circle closest-side, var(--mp-c3, rgba(113, 164, 184, 0.30)) 0%, transparent 72%);
 }
 
 @keyframes mp-drift-a {
@@ -2991,8 +2994,8 @@
     position: absolute;
     inset: 0;
     display: block;
-    opacity: 0.5;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.35;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .mp-vignette {
@@ -3036,6 +3039,10 @@
     color: var(--c-music-text);
 }
 
+.mp-top .music-player-close {
+    color: #1A1A1C;
+}
+
 .mp-artist {
     background: none;
     border: none;
@@ -3043,7 +3050,7 @@
     align-items: center;
     gap: 4px;
     max-width: 100%;
-    color: var(--c-music-accent);
+    color: #3A3A40;
     font-size: calc(11.7px*var(--app-text-scale,1));
     font-family: inherit;
     margin-top: 3px;
@@ -3268,8 +3275,7 @@
 .mp-ctrl-play {
     width: 64px;
     height: 64px;
-    border-radius: 50%;
-    background: #fff;
+    background: transparent;
     color: #10131c;
     border: none;
     display: flex;
@@ -3282,7 +3288,7 @@
 .mp-ctrl-play:active {
     transform: scale(0.94);
     color: #10131c;
-    background: #fff;
+    background: transparent;
 }
 
 /* Social row */

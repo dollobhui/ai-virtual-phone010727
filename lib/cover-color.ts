@@ -5,20 +5,16 @@ export type CoverPalette = [string, string, string];
 
 /** Fallback aurora palette when the cover can't be sampled (CORS, no cover, error). */
 export const DEFAULT_COVER_PALETTE: CoverPalette = [
-    "rgba(88, 116, 196, 0.55)",
-    "rgba(122, 96, 202, 0.42)",
-    "rgba(66, 134, 160, 0.38)",
+    "rgba(130, 151, 211, 0.42)",
+    "rgba(155, 136, 215, 0.34)",
+    "rgba(113, 164, 184, 0.30)",
 ];
 
 const paletteCache = new Map<string, CoverPalette>();
 
-/** Clamp channel brightness so ambient blobs stay moody on the dark ground. */
+/** Mix toward white so ambient blobs read as soft tint on the white ground. */
 function tone(r: number, g: number, b: number, alpha: number): string {
-    const max = Math.max(r, g, b, 1);
-    // Normalize very bright covers down, lift very dark ones slightly
-    const target = 170;
-    const scale = max > target ? target / max : max < 60 ? 1.6 : 1;
-    const c = (v: number) => Math.round(Math.min(255, v * scale));
+    const c = (v: number) => Math.round(v + (255 - v) * 0.25);
     return `rgba(${c(r)}, ${c(g)}, ${c(b)}, ${alpha})`;
 }
 
@@ -62,7 +58,7 @@ export function extractCoverPalette(coverUrl?: string | null): Promise<CoverPale
                         bands[band][3]++;
                     }
                 }
-                const alphas = [0.55, 0.42, 0.38];
+                const alphas = [0.42, 0.34, 0.30];
                 finish(bands.map((b, i) =>
                     tone(b[0] / b[3], b[1] / b[3], b[2] / b[3], alphas[i]),
                 ) as CoverPalette);

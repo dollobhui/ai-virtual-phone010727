@@ -605,7 +605,7 @@ export default function MusicPlayer() {
                         </svg>
                     ) : (
                         <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M8 5v14l11-7z" />
+                            <path d="M8.5 4v16l11-8z" />
                         </svg>
                     )}
                 </button>
