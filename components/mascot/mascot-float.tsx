@@ -1211,8 +1211,7 @@ export function MascotFloat() {
           align-items: center;
           justify-content: center;
           padding: 16px;
-          background: rgba(0,0,0,0.5);
-          backdrop-filter: blur(10px);
+          background: rgba(0,0,0,0.62);
           user-select: none;
           -webkit-user-select: none;
           -webkit-touch-callout: none;

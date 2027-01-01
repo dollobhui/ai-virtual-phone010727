@@ -107,7 +107,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
   const [rows, cols] = WIDGET_SIZE_CELLS[size];
 
   return (
-    <div className="flex flex-col bg-white/40 backdrop-blur-3xl rounded-[32px] border border-white/60 shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden flex-shrink-0 animate-in fade-in slide-in-from-top-6 duration-500">
+    <div className="flex flex-col bg-white rounded-[32px] border border-gray-200 shadow-[0_8px_24px_rgba(0,0,0,0.08)] overflow-hidden flex-shrink-0 animate-in fade-in slide-in-from-top-6 duration-500">
       <style>{`
         .diy-range-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: -19px 0; background: transparent; border-radius: 4px; outline: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
         .diy-range-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 4px; background: rgba(0,0,0,0.1); }
@@ -123,7 +123,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
       `}</style>
 
       {/* Glass Header */}
-      <div className="flex flex-col gap-4 p-5 bg-white/50 backdrop-blur-xl border-b border-black/5 z-20">
+      <div className="flex flex-col gap-4 p-5 bg-gray-50 border-b border-gray-200 z-20">
         
         {/* Toggle (Centered now since close button removed) */}
         <div className="flex justify-center items-center">
@@ -233,7 +233,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
           {mode === "image" ? (
             <div className="flex flex-col gap-4">
               {/* Image Upload Card */}
-              <div className="bg-white/60 backdrop-blur-md rounded-2xl p-5 border border-white flex flex-col gap-4 shadow-sm">
+              <div className="bg-gray-50 rounded-2xl p-5 border border-gray-200 flex flex-col gap-4 shadow-sm">
                  <div className="flex justify-between items-center gap-4">
                    <div className="flex-1">
                      <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">1. 上传绝美底图</h4>
@@ -247,7 +247,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
               </div>
 
               {/* Slot Settings Card */}
-              <div className="bg-white/60 backdrop-blur-md rounded-2xl p-5 border border-white flex flex-col gap-4 shadow-sm transition-all duration-300">
+              <div className="bg-gray-50 rounded-2xl p-5 border border-gray-200 flex flex-col gap-4 shadow-sm transition-all duration-300">
                  <div className="flex justify-between items-center gap-4">
                    <div className="flex-1">
                      <h4 className="text-[calc(13px*var(--app-text-scale,1))] font-bold text-gray-800">2. 预留相册槽位</h4>

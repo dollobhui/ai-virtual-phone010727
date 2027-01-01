@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo, type CSSProperties } from "react";
-import { BottomSheet } from "@/components/ui/modal";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
 import {
     loadFollowUpConfig,
@@ -162,15 +161,6 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
     const [notifHint, setNotifHint] = useState<string | null>(null);
     const [notifChecking, setNotifChecking] = useState(false);
     const [showPushSettings, setShowPushSettings] = useState(false);
-    const [minutes, setMinutes] = useState(30);
-    const [editingTime, setEditingTime] = useState(false);
-    const [custom, setCustom] = useState("");
-    const validCustom = /^[0-9]+$/.test(custom) && +custom > 0 && +custom <= 1440;
-    function chooseInterval(value: number) {
-        saveChatAppSettings({ ...loadChatAppSettings(), timestampMinutes: value });
-        setMinutes(value);
-        setEditingTime(false);
-    }
     const [enterToSendEnabled, setEnterToSendEnabled] = useState(false);
     const [callVibrationEnabled, setCallVibrationEnabled] = useState(true);
     const [userStats, setUserStats] = useState({ chats: 0, moments: 0, visitors: 1234 });
@@ -187,7 +177,6 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
         const settings = loadChatAppSettings();
         const browserGranted = isBrowserNotificationGranted();
         setNotifEnabled(settings.browserNotificationsEnabled === true && browserGranted);
-        setMinutes(settings.timestampMinutes ?? 30);
         setEnterToSendEnabled(settings.enterToSendEnabled === true);
         setCallVibrationEnabled(settings.callVibrationEnabled !== false);
         if (settings.browserNotificationsEnabled === true && !browserGranted) {
@@ -449,14 +438,6 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                             <Toggle checked={enterToSendEnabled} onChange={handleEnterToSendToggle} />
                         </div>
 
-                        <button type="button" className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]"
-                            onClick={() => { setCustom(minutes && ![1, 5, 10, 30, 60].includes(minutes) ? String(minutes) : ""); setEditingTime(true); }}>
-                            <Clock size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25} />
-                            <span className="flex-1 text-left ts-14 font-semibold text-[var(--c-text-title)]">时间戳显示间隔</span>
-                            <span className="ts-12 opacity-70">{minutes ? minutes + " 分钟" : "完全隐藏"}</span>
-                            <ChevronRight size={16} className="text-[var(--c-icon)] opacity-50" />
-                        </button>
-
                         <div className="flex items-center gap-3 py-3 w-full border-b border-[color-mix(in_srgb,var(--c-card-border)_20%,transparent)]">
                             <Vibrate size={18} className="text-[var(--c-icon)] opacity-70" strokeWidth={1.25}/>
                             <div className="flex flex-col flex-1 text-left gap-0.5">
@@ -499,24 +480,6 @@ export function UserProfilePanel({ onClose, className }: UserProfilePanelProps) 
                     </div>
                 </div>
             </PageShell>
-            {editingTime && <BottomSheet title="时间戳显示间隔" onClose={() => setEditingTime(false)}>
-                <p className="menu-desc mb-2">相邻消息超过所选间隔时显示时间，跨天显示日期。完全隐藏会同时隐藏日期。</p>
-                {[1, 5, 10, 30, 60, 0].map(value => (
-                    <button key={value} type="button" className="flex items-center justify-between w-full min-h-11 ts-14"
-                        aria-pressed={minutes === value} onClick={() => chooseInterval(value)}>
-                        {value ? value + " 分钟" : "完全隐藏"}
-                        {minutes === value && <span aria-hidden="true">✓</span>}
-                    </button>
-                ))}
-                <form className="flex gap-2 mt-2" onSubmit={e => {
-                    e.preventDefault();
-                    if (validCustom) chooseInterval(+custom);
-                }}>
-                    <input className="min-w-0 flex-1 rounded-xl bg-[var(--c-input)] px-3 text-base" inputMode="numeric"
-                        aria-label="自定义分钟数" placeholder="自定义 1–1440 分钟" value={custom} onChange={e => setCustom(e.target.value)} />
-                    <button className="ui-btn ui-btn-soft-action disabled:opacity-40" disabled={!validCustom}>确定</button>
-                </form>
-            </BottomSheet>}
         </>
     );
 }

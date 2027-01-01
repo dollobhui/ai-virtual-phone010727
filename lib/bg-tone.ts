@@ -84,8 +84,50 @@ function firstGradientColor(backgroundImage: string): CssColor | null {
   return gradient ? parseCssColor(gradient) : null;
 }
 
-/** 采样图片上部 40% 区域（状态栏所在位置）的平均颜色。 */
+// 图片采样缓存：上限 24 条，LRU 淘汰最久未用；缓存 Promise 以便在途去重。
+// 长 data URL 不作键直接留存（会把整张图钉在内存里），改用长度 + 全串
+// cyrb53 哈希作键；短 URL 直接作键。失败结果不留缓存，下次可重试。
+const SAMPLE_CACHE_LIMIT = 24;
+const sampleCache = new Map<string, Promise<RgbColor | null>>();
+
+function sampleCacheKey(url: string): string {
+  if (url.length <= 2048) return url;
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < url.length; i += 1) {
+    const ch = url.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `long:${url.length}:${(h2 >>> 0).toString(36)}${(h1 >>> 0).toString(36)}`;
+}
+
 function sampleImageColor(url: string): Promise<RgbColor | null> {
+  const key = sampleCacheKey(url);
+  const cached = sampleCache.get(key);
+  if (cached) {
+    // 命中刷新 LRU 顺序
+    sampleCache.delete(key);
+    sampleCache.set(key, cached);
+    return cached;
+  }
+  const pending = loadSampleImageColor(url);
+  sampleCache.set(key, pending);
+  while (sampleCache.size > SAMPLE_CACHE_LIMIT) {
+    const oldest = sampleCache.keys().next().value;
+    if (oldest === undefined) break;
+    sampleCache.delete(oldest);
+  }
+  void pending.then((color) => {
+    if (!color && sampleCache.get(key) === pending) sampleCache.delete(key);
+  });
+  return pending;
+}
+
+/** 采样图片上部 40% 区域（状态栏所在位置）的平均颜色。 */
+function loadSampleImageColor(url: string): Promise<RgbColor | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -133,8 +175,10 @@ export async function detectImageBrightness(url: string): Promise<"light" | "dar
  * 检测任意 DOM 元素的视觉背景颜色。
  * 依次检查 background-image（URL）和 background-color。
  */
-async function detectElementColor(el: HTMLElement): Promise<RgbColor | null> {
-  const style = getComputedStyle(el);
+async function detectElementColor(
+  el: HTMLElement,
+  style: CSSStyleDeclaration = getComputedStyle(el),
+): Promise<RgbColor | null> {
   const backgroundColor = parseCssColor(style.backgroundColor);
   const solidBackground = backgroundColor && backgroundColor.a > 0
     ? composite(backgroundColor, { r: 255, g: 255, b: 255 })
@@ -169,41 +213,52 @@ export async function detectElementTone(el: HTMLElement): Promise<"light" | "dar
 }
 
 /**
- * 按优先级查找当前可见的背景元素。
- * 更具体的（如聊天室）优先于更通用的（如 app 外壳）。
+ * 按优先级逐个产出可见的背景候选（具体子页面 > app 容器 > workspace 兜底）。
+ * 懒迭代：调用方命中第一个有颜色的候选即停，低优先级选择器不再查询，
+ * 也不再为全部候选逐个读计算样式和布局。每个候选的计算样式只读一次，
+ * 随候选一起交给 detectElementColor 复用；无可用背景（全透明且无图/渐变）
+ * 的候选在读布局前就跳过。
  */
-function findBgElements(shell: HTMLElement, activeApp: string | null): HTMLElement[] {
-  if (!activeApp) {
-    // 主页 → 壁纸
-    const wallpaper = shell.querySelector(".phone-wallpaper") as HTMLElement | null;
-    return wallpaper ? [wallpaper] : [];
-  }
+function* bgCandidates(
+  shell: HTMLElement,
+  activeApp: string | null,
+): Generator<{ el: HTMLElement; style: CSSStyleDeclaration }> {
+  const selectors = !activeApp
+    ? ['.phone-wallpaper'] // 主页 → 壁纸
+    : [
+        '[class*="session-"]',        // 聊天室（z-20，最上层）
+        '.reading-app-surface',        // 阅读书架/阅读器（暖黄色背景）
+        '.page-body',                  // 页面内容底色（page-shell 自身通常透明）
+        '.page-shell',                 // 设置/外观/资源库
+        '[class*="char-page"]',       // 角色管理
+        '.chat-app',                  // 聊天 app 容器（联系人/会话列表）
+        '.phone-app-pane > *',        // 任何 app 最外层容器（改进 fallback）
+      ];
 
-  // 按优先级：具体子页面 > app 容器 > workspace 兜底
-  const selectors = [
-    '[class*="session-"]',        // 聊天室（z-20，最上层）
-    '.qa-app-shell',               // 工坊
-    '.reading-app-surface',        // 阅读书架/阅读器（暖黄色背景）
-    '.page-body',                  // 页面内容底色（page-shell 自身通常透明）
-    '.page-shell',                // 设置/外观/资源库
-    '[class*="char-page"]',       // 角色管理
-    '.chat-app',                  // 聊天 app 容器（联系人/会话列表）
-    '.phone-app-pane > *',        // 任何 app 最外层容器（改进 fallback）
-  ];
-
-  const found: HTMLElement[] = [];
+  const seen = new Set<HTMLElement>();
   for (const sel of selectors) {
-    const elements = Array.from(shell.querySelectorAll(sel)) as HTMLElement[];
-    for (const el of elements) {
+    for (const el of Array.from(shell.querySelectorAll(sel)) as HTMLElement[]) {
+      if (seen.has(el)) continue;
+      seen.add(el);
       const style = getComputedStyle(el);
-      const visible = style.display !== "none" && style.visibility !== "hidden" && el.getClientRects().length > 0;
-      if (visible && !found.includes(el)) found.push(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const hasImage = firstBackgroundImageUrl(style.backgroundImage) !== null
+        || firstGradientColor(style.backgroundImage) !== null;
+      const backgroundColor = parseCssColor(style.backgroundColor);
+      if (!hasImage && !(backgroundColor && backgroundColor.a > 0)) continue;
+      // 祖先 display:none（如隐藏的 app pane）时自身样式看不出来，用布局兜底
+      if (el.getClientRects().length === 0) continue;
+      yield { el, style };
     }
   }
-  return found;
 }
 
 let latestToneUpdate = 0;
+
+/** 作废在途的状态栏检测：切换应用/主题或卸载后，旧结果不得再写回。 */
+export function cancelStatusBarToneUpdate(): void {
+  latestToneUpdate += 1;
+}
 
 /**
  * 检测当前可见背景的亮度并设置 --status-bar-color。
@@ -211,14 +266,19 @@ let latestToneUpdate = 0;
  */
 export async function updateStatusBarTone(shell: HTMLElement, activeApp: string | null) {
   const updateId = ++latestToneUpdate;
-  const elements = findBgElements(shell, activeApp);
+  const isStale = () => updateId !== latestToneUpdate;
   let color: RgbColor | null = null;
-  for (const el of elements) {
-    color = await detectElementColor(el);
-    if (color || updateId !== latestToneUpdate) break;
+  for (const { el, style } of bgCandidates(shell, activeApp)) {
+    if (isStale()) return;
+    color = await detectElementColor(el, style);
+    if (isStale()) return;
+    if (color) break;
   }
-  color ||= parseCssColor(getComputedStyle(document.documentElement).getPropertyValue("--c-page-body-bg"));
-  if (updateId !== latestToneUpdate) return;
+  if (!color) {
+    color = parseCssColor(getComputedStyle(document.documentElement).getPropertyValue("--c-page-body-bg"));
+  }
+  // 过期或 shell 已卸载时不写回，避免旧结果覆盖当前状态栏与 theme-color
+  if (isStale() || !shell.isConnected) return;
   const resolvedColor = color || { r: 248, g: 247, b: 242 };
   const tone = colorBrightness(resolvedColor) < 128 ? "dark" : "light";
 

@@ -1,10 +1,11 @@
 "use client";
+import dynamic from "next/dynamic";
 import { ScreenShareWindow } from "./chat/screen-share-window";
 import { getScreenShare, subscribeScreenShare } from "@/lib/screen-share";
 
 import { Component, memo, useSyncExternalStore, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 
-import { updateStatusBarTone } from "@/lib/bg-tone";
+import { cancelStatusBarToneUpdate, updateStatusBarTone } from "@/lib/bg-tone";
 import { startDiaryEntryTimerService, stopDiaryEntryTimerService } from "@/lib/diary-entry-timer-service";
 import { startFollowUpService, stopFollowUpService } from "@/lib/follow-up-service";
 import { startMomentsService, stopMomentsService } from "@/lib/moments-engine";
@@ -19,30 +20,14 @@ import MusicPlayer from "@/components/music/music-player";
 import MusicFloat from "@/components/music/music-float";
 import MiniAppWindow from "@/components/music/mini-app-window";
 import { PhoneCalendarApp } from "@/components/calendar-app";
-import { PhoneQaApp } from "@/components/phone-qa-app";
-import { ChatPluginPageBoundary } from "@/components/chat/chat-plugin-page-boundary";
-import { ResourceHubApp } from "@/components/resource-hub/resource-hub-app";
-import "@/lib/qa-error-log";
 import { RealityBridgeApp } from "@/components/reality-bridge-app";
 import { REALITY_BRIDGE_APP_EVENT_NAME, REALITY_BRIDGE_DATA_EVENT } from "@/lib/reality-bridge/types";
 import { DiaryApp } from "@/components/diary/diary-app";
-import { XiaohongshuApp } from "@/components/xiaohongshu/xiaohongshu-app";
-import { StoryApp } from "@/components/story/story-app";
-import { VnApp } from "@/components/vn/vn-app";
-import ReadingApp from "@/components/reading/reading-app";
-import MapApp from "@/components/map/map-app";
-import { DwellingApp } from "@/components/dwelling/dwelling-app";
 import { MascotFloat } from "@/components/mascot/mascot-float";
 import { MascotPreviewHost } from "@/components/mascot/mascot-preview-host";
 import { useMusicControlsOptional } from "@/lib/music-context";
 import { PhoneResourcesApp, type ResourceSubPage } from "@/components/phone-resources-app";
 import { CheckPhoneApp } from "@/components/checkphone/checkphone-app";
-import { ShoppingApp } from "@/components/shopping/shopping-app";
-import { GameHubApp } from "@/components/game/game-hub-app";
-import { MixologyApp } from "@/components/mixology/mixology-app";
-import InterviewMagazineApp from "@/components/interview/interview-magazine-app";
-import { CoCreateApp } from "@/components/cocreate/cocreate-app";
-import { AppMarketApp } from "@/components/app-market/app-market-app";
 import { CustomAppRunner } from "@/components/app-market/custom-app-runner";
 import { CustomAppForegroundBoundary } from "@/components/app-market/custom-app-failure";
 import { hydrateKvDb, kvGet, kvSet, kvRemove, kvKeysWithPrefix } from "@/lib/kv-db";
@@ -147,6 +132,16 @@ import type { ChatSharePayload } from "@/lib/chat-share";
 import { completePendingMcpOAuthCallback } from "@/lib/tool-executor";
 import { LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 
+function AppLoading() {
+  return <div role="status" className="flex justify-center items-center h-full"><LoaderCircle className="animate-spin" aria-label="加载中" /></div>;
+}
+
+const ResourceHubApp = dynamic(() => import("@/components/resource-hub/resource-hub-app").then(module => module.ResourceHubApp), { loading: AppLoading });
+const StoryApp = dynamic(() => import("@/components/story/story-app").then(module => module.StoryApp), { loading: AppLoading });
+const ReadingApp = dynamic(() => import("@/components/reading/reading-app").then(module => module.default), { loading: AppLoading });
+const ShoppingApp = dynamic(() => import("@/components/shopping/shopping-app").then(module => module.ShoppingApp), { loading: AppLoading });
+const AppMarketApp = dynamic(() => import("@/components/app-market/app-market-app").then(module => module.AppMarketApp), { loading: AppLoading });
+const VnApp = dynamic(() => import("@/components/vn/vn-app").then(module => module.VnApp), { loading: AppLoading });
 const EMOJI_FONTS = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla"';
 
 const ICON_LAYOUT_STORAGE_KEY = "ai_phone_icon_layout_v2";
@@ -411,9 +406,6 @@ function getInstalledCustomIconIds(): Set<string> {
 }
 
 function migrateLegacyDesktopIconId(id: string, customIconIds = getInstalledCustomIconIds()): DesktopIconId | null {
-  if (id === "weibo") return "game";
-  if (id === "fortune") return "interview_magazine";
-  if (id === "forum") return "cocreate";
   if (isCustomAppIconId(id) && customIconIds.has(id)) return id;
   return id in ICONS ? id as IconId : null;
 }
@@ -1098,13 +1090,8 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
   const backgroundRunSeqRef = useRef(0);
   const pendingCustomAppBackgroundToolsRef = useRef<Map<string, PendingCustomAppBackgroundTool>>(new Map());
   const [resourcesInitialPage, setResourcesInitialPage] = useState<ResourceSubPage>("main");
-  const [dwellingMounted, setDwellingMounted] = useState(false);
-  const [xiaohongshuMounted, setXiaohongshuMounted] = useState(false);
-  const [xiaohongshuBusy, setXiaohongshuBusy] = useState(false);
   const [shoppingMounted, setShoppingMounted] = useState(false);
   const [shoppingBusy, setShoppingBusy] = useState(false);
-  if (activeApp === "dwelling" && !dwellingMounted) setDwellingMounted(true);
-  if (activeApp === "xiaohongshu" && !xiaohongshuMounted) setXiaohongshuMounted(true);
   if (activeApp === "shopping" && !shoppingMounted) setShoppingMounted(true);
   const [widgets, setWidgets] = useState<WidgetInstance[]>([]);
   const [incomingCall, setIncomingCall] = useState<{
@@ -1146,7 +1133,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     // Listen for iframe communication (DIY Widgets)
     const onIframeMessage = (e: MessageEvent) => {
       if (e.data?.type === "OS_CMD") {
-        if (e.data.action === "open_app" && typeof e.data.appId === "string") {
+        if (e.data.action === "open_app" && typeof e.data.appId === "string" && (Object.hasOwn(ICONS, e.data.appId) || customAppIdFromIconId(e.data.appId))) {
           setActiveApp(e.data.appId as DesktopIconId);
         } else if (e.data.action === "show_notice" && typeof e.data.message === "string") {
           setNotice(e.data.message);
@@ -1858,7 +1845,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     const onMascotNav = (e: Event) => {
       const { app, mode } = (e as CustomEvent).detail ?? {};
       if (app === "desktop") setActiveApp(null);
-      else if (app) {
+      else if (typeof app === "string" && (Object.hasOwn(ICONS, app) || customAppIdFromIconId(app))) {
         setActiveApp(app as DesktopIconId);
         // Forward mode (e.g. "worldbook") so the target app can jump to the right sub-page
         if (mode) {
@@ -2224,59 +2211,6 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
     );
   };
 
-  function openWorldBuilder(path: string): void {
-    const targetUrl = new URL(path, window.location.origin).toString();
-    const escapedTargetUrl = JSON.stringify(targetUrl);
-    const bootHtml = `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#121110" />
-<title>筑境</title>
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgba(255,248,232,.92);color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
-.wb-initial-boot{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;isolation:isolate;width:100vw;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(env(safe-area-inset-bottom,0px) + 22px);background:#121110;color:rgba(255,248,232,.92);overflow:hidden;pointer-events:auto}
-.wb-initial-boot:before{content:"";position:fixed;top:-2px;right:-2px;bottom:-2px;left:-2px;opacity:.18;background-color:#121110;background-image:linear-gradient(rgba(245,198,104,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(98,207,214,.1) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,transparent,black 20%,black 80%,transparent);pointer-events:none}
-.wb-initial-center{position:relative;z-index:1;width:min(300px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
-.wb-initial-mark{width:72px;height:72px;display:grid;place-items:center;border:1px solid rgba(245,198,104,.32);border-radius:18px;background:rgba(255,255,255,.07);color:#f5c668}
-.wb-initial-mark span{width:28px;height:28px;border:2px solid rgba(245,198,104,.26);border-top-color:#f5c668;border-radius:50%;animation:wbInitialSpin .9s linear infinite}
-.wb-initial-copy{display:flex;flex-direction:column;gap:7px;align-items:center}
-.wb-initial-copy span{color:#f5c668;font-size: calc(11px*var(--app-text-scale,1));font-weight:700;letter-spacing:.08em}
-.wb-initial-copy h1{margin:0;color:rgba(255,248,232,.96);font-size: calc(21px*var(--app-text-scale,1));line-height:1.3;font-weight:750;letter-spacing:.06em}
-.wb-initial-copy p{margin:0;color:rgba(255,248,232,.58);font-size: calc(13px*var(--app-text-scale,1));line-height:1.5}
-.wb-initial-back{appearance:none;-webkit-appearance:none;min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.07);color:rgba(255,248,232,.76);font:inherit;font-size: calc(13px*var(--app-text-scale,1));font-weight:600;cursor:pointer}
-@keyframes wbInitialSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.wb-initial-mark span{animation:none}}
-</style>
-</head>
-<body>
-<main class="wb-initial-boot" role="status" aria-live="polite">
-  <div class="wb-initial-center">
-    <div class="wb-initial-mark" aria-hidden="true"><span></span></div>
-    <div class="wb-initial-copy">
-      <span>World Builder</span>
-      <h1>正在搭建筑境</h1>
-      <p>场景出现后会自动进入。</p>
-    </div>
-    <button class="wb-initial-back" type="button" onclick="if(window.opener&&!window.opener.closed){window.opener.focus();window.close();}else{window.location.replace('/')}">返回小手机</button>
-  </div>
-</main>
-<script>setTimeout(function(){window.location.replace(${escapedTargetUrl});},80);</script>
-</body>
-</html>`;
-    const popup = window.open("", "_blank");
-
-    if (!popup) {
-      window.location.href = targetUrl;
-      return;
-    }
-
-    popup.document.open();
-    popup.document.write(bootHtml);
-    popup.document.close();
-  }
-
   function getFreshInstalledCustomApp(appId: string): InstalledCustomApp | null {
     const installed = loadInstalledCustomApps();
     if (installed.length !== customApps.length || installed.some((app, index) => app.id !== customApps[index]?.id || app.version !== customApps[index]?.version)) {
@@ -2342,11 +2276,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       return;
     }
     const builtinIconId = iconId as IconId;
-    const meta = ICONS[builtinIconId];
-    if (meta?.path && meta.id === "worldbuilder") {
-      openWorldBuilder(meta.path);
-      return;
-    }
+    if (!Object.hasOwn(ICONS, builtinIconId)) return;
     if (builtinIconId === "resources") setResourcesInitialPage("main");
     if (builtinIconId === "chat") setChatInitSessionId(null);
     setActiveApp(builtinIconId);
@@ -2398,6 +2328,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       if (detail?.appId) {
         const nextAppId = String(detail.appId);
         const customAppId = customAppIdFromIconId(nextAppId);
+        if (!customAppId && !Object.hasOwn(ICONS, nextAppId)) return;
         const rawLaunchContext = detail.launchContext;
         const launchContextRecord = rawLaunchContext && typeof rawLaunchContext === "object" && !Array.isArray(rawLaunchContext)
           ? rawLaunchContext as Record<string, unknown>
@@ -3731,20 +3662,54 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     // 初始检测（延迟让 app 渲染完毕）
     detect();
 
-    // 监听 workspace 内 DOM 变化（如：进入聊天室、切换子页面）
-    // 修复：仅当进入 App 时才监听，防止桌面组件（如时钟秒针更新）疯狂触发画布亮度计算导致严重发烫
+    // 监听 workspace 内可能改变顶部背景的变化（进入聊天室、切换子页面、换背景）。
+    // 仅当进入 App 时才监听，防止桌面组件（如时钟秒针更新）疯狂触发亮度计算；
+    // 回调里先做廉价相关性过滤：只认背景承载元素的增删与 class/style 变化，
+    // 聊天消息、流式预览、输入区等无关子树变化直接忽略，不进防抖检测。
     let observer: MutationObserver | null = null;
     if (activeApp !== null) {
       const workspace = shell.querySelector(".phone-workspace");
       if (workspace) {
-        observer = new MutationObserver(detect);
-        observer.observe(workspace, { childList: true, subtree: true });
+        const bgSelector = '[class*="session-"],.reading-app-surface,'
+          + '.page-body,.page-shell,[class*="char-page"],.chat-app,.phone-wallpaper,.phone-app-pane';
+        const bgClassHints = ["session-", "reading-app-surface", "page-body",
+          "page-shell", "char-page", "chat-app", "phone-wallpaper", "phone-app-pane", "phone-workspace"];
+        const isBgElement = (el: Element): boolean => {
+          if (el.parentElement?.classList.contains("phone-app-pane")) return true;
+          const cls = typeof el.className === "string" ? el.className : "";
+          return bgClassHints.some((hint) => cls.includes(hint));
+        };
+        const isRelevant = (mutation: MutationRecord): boolean => {
+          const target = mutation.target as Element;
+          // 自定义 CSS 的增删改可能直接换掉页面背景
+          if (target.tagName === "STYLE" || target.tagName === "LINK") return true;
+          if (target.closest?.(".chat-input-bar,.chat-stream-preview")) return false;
+          if (mutation.type === "attributes") return isBgElement(target);
+          for (const node of [...mutation.addedNodes, ...mutation.removedNodes]) {
+            if (!(node instanceof Element)) continue;
+            if (node.tagName === "STYLE" || node.tagName === "LINK") return true;
+            if (node.closest?.(".chat-input-bar,.chat-stream-preview")) continue;
+            if (isBgElement(node) || node.querySelector(bgSelector)) return true;
+          }
+          return false;
+        };
+        observer = new MutationObserver((mutations) => {
+          if (mutations.some(isRelevant)) detect();
+        });
+        observer.observe(workspace, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["class", "style"],
+        });
       }
     }
 
     return () => {
       clearTimeout(debounceTimer);
       observer?.disconnect();
+      // 切换应用/主题或卸载后，在途检测结果作废，不得写回状态栏
+      cancelStatusBarToneUpdate();
     };
   }, [
     activeApp,
@@ -3754,6 +3719,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     draftTheme.wallpaperX,
     draftTheme.wallpaperY,
     wallpaperDataUrl,
+    // 主题色与全局自定义 CSS 变化同样可能换掉顶部背景，需确定性刷新
+    draftTheme.cssOverrides,
+    draftTheme.globalCustomCSS,
   ]);
 
   const handleSwipeMove = useCallback((e: React.PointerEvent) => {
@@ -3876,17 +3844,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     setSwipeDrag(0);
     if (targetPageIndex !== page) setCurrentPageIndex(targetPageIndex);
   }, [editMode, getSwipePageWidth, pageCount, setSwipeDrag]);
-
-  const handleCloseXiaohongshu = useCallback((isBusy?: boolean) => {
-    const shouldKeepMounted = isBusy ?? xiaohongshuBusy;
-    setActiveApp(null);
-    if (shouldKeepMounted) {
-      setNotice("小红书正在后台生成，完成后会自动更新。");
-      return;
-    }
-    setXiaohongshuBusy(false);
-    setXiaohongshuMounted(false);
-  }, [xiaohongshuBusy]);
 
   const handleCloseShopping = useCallback((isBusy?: boolean) => {
     const shouldKeepMounted = isBusy ?? shoppingBusy;
@@ -4059,23 +4016,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
     if (activeApp === "realitybridge") {
       return <RealityBridgeApp onClose={() => setActiveApp(null)} onNotice={setNotice} />;
     }
-    if (activeApp === "qa") {
-      return (
-        <ChatPluginPageBoundary page="工坊" onClose={() => setActiveApp(null)}>
-          <PhoneQaApp onClose={() => setActiveApp(null)} onNotice={setNotice} />
-        </ChatPluginPageBoundary>
-      );
-    }
     if (activeApp === "resource_hub") {
       return <ResourceHubApp onClose={() => setActiveApp(null)} onNotice={setNotice} />;
     }
 
     if (activeApp === "diary") {
       return <DiaryApp onClose={() => setActiveApp(null)} onNotice={setNotice} />;
-    }
-
-    if (activeApp === "xiaohongshu") {
-      return null;
     }
 
     if (activeApp === "story") {
@@ -4090,29 +4036,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
       return <ReadingApp onClose={() => setActiveApp(null)} />;
     }
 
-    if (activeApp === "mapmode") {
-      return <MapApp onClose={() => setActiveApp(null)} />;
-    }
-
-    if (activeApp === "dwelling") {
-      // DwellingApp is rendered separately (kept alive) — see below
-      return null;
-    }
-
     if (activeApp === "checkphone") {
       return <CheckPhoneApp onClose={() => setActiveApp(null)} />;
     }
 
     if (activeApp === "shopping") {
       return null;
-    }
-
-    if (activeApp === "game") {
-      return <GameHubApp onClose={() => setActiveApp(null)} />;
-    }
-
-    if (activeApp === "mixology") {
-      return <MixologyApp onClose={() => setActiveApp(null)} />;
     }
 
     if (activeApp === "appmarket") {
@@ -4131,14 +4060,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
           launchContext={appMarketLaunchContext}
         />
       );
-    }
-
-    if (activeApp === "interview_magazine") {
-      return <InterviewMagazineApp onClose={() => setActiveApp(null)} />;
-    }
-
-    if (activeApp === "cocreate") {
-      return <CoCreateApp onClose={() => setActiveApp(null)} onNotice={setNotice} />;
     }
 
     return activeApp in ICONS
@@ -4714,36 +4635,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   </>
                 ) : (
                   <>
-                    <section className="phone-app-pane" style={activeApp === "dwelling" || activeApp === "xiaohongshu" || activeApp === "shopping" ? { display: "none" } : undefined}>
+                    <section className="phone-app-pane" style={activeApp === "shopping" ? { display: "none" } : undefined}>
                       {renderAppBody()}
                     </section>
-                    {/* DwellingApp stays mounted while generating — auto-unmounts when idle */}
-                    {dwellingMounted && (
-                      <section className="phone-app-pane" style={activeApp !== "dwelling" ? { display: "none" } : undefined}>
-                        <DwellingApp
-                          onClose={() => setActiveApp(null)}
-                          visible={activeApp === "dwelling"}
-                          onIdle={() => { if (activeApp !== "dwelling") setDwellingMounted(false); }}
-                        />
-                      </section>
-                    )}
                   </>
-                )}
-                {xiaohongshuMounted && (
-                  <section className="phone-app-pane" style={activeApp !== "xiaohongshu" ? { display: "none" } : undefined}>
-                    <XiaohongshuApp
-                      onClose={handleCloseXiaohongshu}
-                      onNotice={setNotice}
-                      visible={activeApp === "xiaohongshu"}
-                      onBusyChange={setXiaohongshuBusy}
-                      onIdle={() => {
-                        if (activeApp !== "xiaohongshu") {
-                          setXiaohongshuBusy(false);
-                          setXiaohongshuMounted(false);
-                        }
-                      }}
-                    />
-                  </section>
                 )}
                 {shoppingMounted && (
                   <section className="phone-app-pane" style={activeApp !== "shopping" ? { display: "none" } : undefined}>

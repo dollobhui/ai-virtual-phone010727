@@ -33,9 +33,8 @@ export function formatChatUiTime(dateStr: string): string {
     return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${hhmm}`;
 }
 
-/** Empty string suppresses the separator, including the first one in hidden mode. */
-export function chatTimeLabel(current: string, previous: string | null, minutes = 30): string {
-    if (minutes === 0) return "";
+/** Empty string suppresses the separator. */
+export function chatTimeLabel(current: string, previous: string | null): string {
     if (!previous) return formatChatUiTime(current);
     const date = new Date(current);
     const prev = new Date(previous);
@@ -45,5 +44,5 @@ export function chatTimeLabel(current: string, previous: string | null, minutes 
         const year = date.getFullYear() === new Date().getFullYear() ? "" : date.getFullYear() + "年";
         return year + (date.getMonth() + 1) + "月" + date.getDate() + "日 " + padTwo(date.getHours()) + ":" + padTwo(date.getMinutes());
     }
-    return date.getTime() - prev.getTime() > minutes * 60000 ? formatChatUiTime(current) : "";
+    return date.getTime() - prev.getTime() >= 30 * 60_000 ? formatChatUiTime(current) : "";
 }

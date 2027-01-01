@@ -117,11 +117,9 @@ export function StickerSearchSuggest({ query, characterIds, onSend, onClose }: S
       <div
         className="flex items-stretch gap-2 overflow-x-auto px-3 py-2.5 rounded-2xl hide-scrollbar"
         style={{
-          background: "color-mix(in srgb, var(--c-card) 96%, transparent)",
+          background: "var(--c-panel)",
           border: "1px solid var(--c-card-border)",
-          boxShadow: "0 8px 28px rgba(0,0,0,0.12)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
+          boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
           maxWidth: "100%",
         }}
       >

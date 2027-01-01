@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { finishFocus, getFocus, setFocus, subscribeFocus, type Focus } from "@/lib/companion";
 import { isKvHydrated } from "@/lib/kv-db";
-import { isChatStorageHydrated, loadChatSessions } from "@/lib/chat-storage";
+import { isChatStorageHydrated, getCachedChatSession } from "@/lib/chat-storage";
 import { loadCharacters } from "@/lib/character-storage";
 
 
@@ -42,7 +42,7 @@ export function FocusDialog({ sessionId, onClose }: { sessionId: string; onClose
 
 function Timer({ focus }: { focus: Focus }) {
     const [now, setNow] = useState(Date.now);
-    const contactId = loadChatSessions().find(s => s.id === focus.sessionId)?.contactId;
+    const contactId = getCachedChatSession(focus.sessionId)?.contactId;
     const name = loadCharacters().find(c => c.id === contactId)?.name ?? "TA";
     const left = Math.max(0, focus.startedAt + focus.minutes * 60_000 - now);
     const end = (completed: boolean) => {

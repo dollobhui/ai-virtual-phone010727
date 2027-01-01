@@ -470,66 +470,18 @@
 }
 
 /* Base Effects overrides for icon-glyph-box */
-/* 立体打光整体减淡：斜光层次保留，各层高光强度降约四成，凸面感变弱 */
+/* 平面实色：原玻璃效果改为实色分区 + 细边框 + 轻阴影（无实时模糊） */
 .phone-shell[data-icon-effect="glass"] .icon-glyph-box {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.17),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 6%, transparent),
-      rgba(255, 255, 255, 0.07)),
-    color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 38%, transparent);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.28),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.05),
-    0 8px 32px rgb(0 0 0 / calc(0.15 * var(--desktop-shadow-strength, 0))),
-    0 0 18px color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 8%, transparent);
+  background: color-mix(in srgb, var(--c-panel) 92%, var(--c-desktop-icon-bg, #c7b8ff));
+  border: 1px solid var(--c-home-border);
+  box-shadow: 0 2px 8px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
   isolation: isolate;
   transform: translateZ(0);
   will-change: transform;
 }
 
-.phone-shell[data-icon-effect="glass"] .icon-glyph-box::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 1;
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.2) 0%,
-      rgba(255, 255, 255, 0.06) 42%,
-      transparent 72%);
-  mix-blend-mode: screen;
-}
 
-.phone-shell[data-icon-effect="glass"] .icon-glyph-box::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  pointer-events: none;
-  z-index: 3;
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.48),
-      rgba(255, 255, 255, 0.14) 40%,
-      rgba(255, 255, 255, 0.12) 62%,
-      rgba(255, 255, 255, 0.18));
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
 
-.phone-shell[data-glass-pass="1"][data-icon-effect="glass"] .icon-glyph-box {
-  backdrop-filter: blur(22.01px) saturate(140%);
-  -webkit-backdrop-filter: blur(22.01px) saturate(140%);
-}
 
 .phone-shell[data-icon-effect="transparent"] .icon-glyph-box {
   /** background-color: transparent !important; */
@@ -694,7 +646,7 @@
   height: 22px;
   border-radius: 50%;
   border: none;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.72);
   color: #fff;
   font-size: calc(15px*var(--app-text-scale,1));
   line-height: 20px;
@@ -703,8 +655,6 @@
   margin-top: -4px;
   margin-right: 2px;
   cursor: pointer;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   pointer-events: auto;
 }
 .edit-mode .widget-delete-btn {
@@ -717,15 +667,13 @@
   position: absolute;
   top: 60px;
   z-index: 400;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.72);
   color: #fff;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 18px;
   padding: 7px 18px;
   font-size: calc(14px*var(--app-text-scale,1));
   font-weight: 500;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   letter-spacing: 0.02em;
 }
@@ -750,6 +698,8 @@
   width: 100%;
   max-height: 65%;
   background: var(--c-panel);
+  border-top: 1px solid var(--c-panel-border);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
   border-radius: 20px 20px 0 0;
   padding: 16px;
   display: flex;
@@ -811,8 +761,8 @@
   width: min(calc((var(--dock-count) * var(--slot-size)) + ((var(--dock-count) - 1) * var(--slot-gap-x)) + 30px), calc(100% - 8px));
   /* 默认圆角：9999px(全胶囊)显得太圆，收到 32px 圆角矩形；主题仍可用 --dock-radius 覆盖 */
   border-radius: var(--dock-radius, 32px);
-  border: var(--dock-border, none);
-  background: var(--c-home-glass);
+  border: var(--dock-border, 1px solid var(--c-home-border));
+  background: var(--c-panel);
   /* 底板高度：图标(58px)在此高度内垂直居中，上下留白 = (高度-58)/2。
      78→92 让上下各约 10px 增至约 17px，不再挤。可由主题 --dock-height 覆盖。 */
   min-height: var(--dock-height, 92px);
@@ -824,85 +774,23 @@
   row-gap: 0;
   justify-content: center;
   align-items: center;
-  backdrop-filter: blur(var(--ui-blur-heavy)) saturate(var(--ui-saturate));
-  -webkit-backdrop-filter: blur(var(--ui-blur-heavy)) saturate(var(--ui-saturate));
   position: relative;
   overflow: hidden;
   z-index: 2;
-  transform: translateZ(0);
-  will-change: transform, backdrop-filter;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 2px 8px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
 }
 
-.phone-shell[data-glass-pass="1"] .dock {
-  backdrop-filter: blur(calc(var(--ui-blur-heavy) + 0.01px)) saturate(var(--ui-saturate));
-  -webkit-backdrop-filter: blur(calc(var(--ui-blur-heavy) + 0.01px)) saturate(var(--ui-saturate));
-}
 
-/* 立体打光整体减淡：与图标同步降约四成 */
+/* 平面实色 dock：与图标同步 */
 .phone-shell[data-icon-effect="glass"] .dock:not([data-skinned]) {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.14),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 5%, transparent),
-      rgba(255, 255, 255, 0.05)),
-    color-mix(in srgb, var(--c-home-glass, rgba(255, 255, 255, 0.3)) 55%, transparent);
-  border: none;
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.26),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.04),
-    0 8px 32px rgb(0 0 0 / calc(0.14 * var(--desktop-shadow-strength, 0))),
-    0 0 22px color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 8%, transparent);
+  background: color-mix(in srgb, var(--c-panel) 94%, var(--c-desktop-icon-bg, #c7b8ff));
+  border: 1px solid var(--c-home-border);
+  box-shadow: 0 2px 10px rgb(0 0 0 / calc(0.08 * var(--desktop-shadow-strength, 0)));
   isolation: isolate;
 }
 
-.phone-shell[data-icon-effect="glass"] .dock:not([data-skinned])::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg,
-      transparent 8%,
-      rgba(255, 255, 255, 0.32) 50%,
-      transparent 92%) top 0 left 8% / 84% 2px no-repeat,
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.14) 0%,
-      rgba(255, 255, 255, 0.05) 42%,
-      transparent 74%);
-  mix-blend-mode: screen;
-}
 
-.phone-shell[data-icon-effect="glass"] .dock:not([data-skinned])::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  pointer-events: none;
-  z-index: 1;
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.45),
-      rgba(255, 255, 255, 0.11) 40%,
-      rgba(255, 255, 255, 0.10) 62%,
-      rgba(255, 255, 255, 0.16));
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
 
-.phone-shell[data-glass-pass="1"][data-icon-effect="glass"] .dock:not([data-skinned]) {
-  backdrop-filter: blur(24.01px) saturate(140%);
-  -webkit-backdrop-filter: blur(24.01px) saturate(140%);
-}
 
 .dock[data-skinned] {
   border: none;
@@ -1222,18 +1110,9 @@
    而且每个文件夹 4 个迷你格的实时模糊太贵；身后本来就是 tile 模糊好的壁纸，
    叠上高光就是"霜上加霜"的效果。 */
 .phone-shell[data-icon-effect="glass"] .folder-mini {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.32),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 8%, transparent) 45%,
-      rgba(255, 255, 255, 0.10)),
-    linear-gradient(0deg,
-      color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 38%, transparent),
-      color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 38%, transparent)),
-    rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 0 0.5px 1px rgba(255, 255, 255, 0.5),
-    inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.10);
+  background: color-mix(in srgb, var(--c-panel) 88%, var(--c-desktop-icon-bg, #c7b8ff));
+  border: 1px solid var(--c-home-border);
+  box-shadow: none;
 }
 
 .phone-shell[data-icon-effect="flat"] .folder-mini {
@@ -1269,9 +1148,7 @@
   justify-content: center;
   gap: 18px;
   padding: 24px;
-  background: rgba(15, 18, 26, 0.28);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  background: rgba(15, 18, 26, 0.42);
   animation: folder-overlay-in 0.2s ease;
 }
 
@@ -1308,12 +1185,10 @@
   width: min(212px, 78%);
   border-radius: 30px;
   padding: 0;
-  /* 扁平材质：面板底色直接用图标底色本身——文件夹是"放大的图标盒"，
-     材质与颜色都跟图标走（不再垫组件卡面 --c-home-card，那是组件的颜色）；
-     图标底色半透明时配 backdrop 模糊，透出的壁纸和图标盒同一种朦胧 */
-  background: var(--c-desktop-icon-box, #ffffff);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  /* 平面实色面板 + 细边框 + 轻阴影（无实时模糊） */
+  background: var(--c-panel);
+  border: 1px solid var(--c-home-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   animation: folder-panel-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative;
   overflow: hidden;
@@ -1329,42 +1204,13 @@
   to { opacity: 1; transform: scale(1); }
 }
 
-/* 毛玻璃材质：配方与 icon-glyph-box 的 glass 效果同源（渐变打光 + 透出底色 + 高光描边） */
+/* 平面实色：与 icon-glyph-box 同源配色（面板色混图标色） */
 .phone-shell[data-icon-effect="glass"] .folder-panel {
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.17),
-      color-mix(in srgb, var(--c-desktop-icon-bg, #c7b8ff) 6%, transparent),
-      rgba(255, 255, 255, 0.07)),
-    color-mix(in srgb, var(--c-desktop-icon-box, #ffffff) 30%, transparent);
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.28),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.05),
-    0 18px 48px rgba(0, 0, 0, 0.22);
+  background: color-mix(in srgb, var(--c-panel) 92%, var(--c-desktop-icon-bg, #c7b8ff));
+  border: 1px solid var(--c-home-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-.phone-shell[data-icon-effect="glass"] .folder-panel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  pointer-events: none;
-  z-index: 3;
-  background:
-    linear-gradient(135deg,
-      rgba(255, 255, 255, 0.48),
-      rgba(255, 255, 255, 0.14) 40%,
-      rgba(255, 255, 255, 0.12) 62%,
-      rgba(255, 255, 255, 0.18));
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
 
 .folder-pages {
   display: flex;

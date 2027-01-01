@@ -153,9 +153,7 @@
 
 .music-tabs {
     display: flex;
-    background: var(--c-music-surface);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
     border-radius: 20px;
     padding: 4px;
     box-shadow: 0 2px 10px var(--c-music-accent-dim);
@@ -311,11 +309,9 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: var(--c-music-surface);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
     border: 1px solid var(--c-music-surface-solid);
-    box-shadow: 0 4px 16px var(--c-music-accent-dim);
+    box-shadow: 0 4px 12px var(--c-music-accent-dim);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -365,9 +361,7 @@
     align-items: center;
     gap: 12px;
     padding: 0 16px;
-    background: var(--c-music-surface);
-    backdrop-filter: blur(28px) saturate(150%);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
     border: 1px solid var(--c-music-surface-solid);
     box-shadow: 0 12px 32px var(--c-music-accent-dim);
     border-radius: 32px;
@@ -400,24 +394,20 @@
 .bird-1 {
     height: 13px;
     transform: scaleX(-1);
-    animation: bird-hop-1 6s infinite alternate ease-in-out;
 }
 
 .bird-2 {
     height: 11px;
     margin-bottom: 2px;
-    animation: bird-hop-2 7s infinite alternate ease-in-out;
 }
 
 .bird-3 {
     height: 14px;
-    animation: bird-hop-3 5.5s infinite alternate ease-in-out;
 }
 
 .bird-4 {
     height: 12px;
     transform: scaleX(-1);
-    animation: bird-hop-4 8s infinite alternate ease-in-out;
 }
 
 @keyframes bird-hop-1 {
@@ -1086,15 +1076,9 @@
     border-radius: 36px;
     overflow: hidden;
 
-    /* Glassmorphism Aesthetics */
-    background: var(--c-music-surface);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    box-shadow:
-        inset 0 1px 1px var(--c-music-surface-solid),
-        inset 0 -1px 1px var(--c-music-overlay),
-        0 8px 24px var(--c-music-accent-dim),
-        0 2px 8px var(--c-music-accent-dim);
+    /* 平面实色 */
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
+    box-shadow: 0 4px 16px var(--c-music-accent-dim);
     border: 1px solid var(--c-music-surface);
 }
 
@@ -1697,8 +1681,6 @@
     inset: 0;
     z-index: 100;
     background: var(--c-music-overlay);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1709,12 +1691,10 @@
     width: 85%;
     max-width: 320px;
     max-height: 80%;
-    background: var(--c-music-surface-solid);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
     border-radius: 24px;
     border: 1px solid var(--c-music-surface-solid);
-    box-shadow: 0 12px 32px var(--c-music-accent-dim);
+    box-shadow: 0 8px 24px var(--c-music-accent-dim);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -2025,8 +2005,9 @@
     width: 75%;
     max-width: 320px;
     height: 100%;
-    background: var(--c-music-surface-solid);
-    backdrop-filter: blur(var(--ui-blur-heavy, 24px)) saturate(var(--ui-saturate, 140%));
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
+    border-left: 1px solid var(--c-music-surface-solid);
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.24);
     display: flex;
     flex-direction: column;
     animation: musicSlideLeft 0.25s ease-out;
@@ -2169,8 +2150,9 @@
 .music-playlist-picker {
     width: 100%;
     max-height: 60%;
-    background: var(--c-music-surface-solid);
-    backdrop-filter: blur(var(--ui-blur-heavy, 24px)) saturate(var(--ui-saturate, 140%));
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
+    border-top: 1px solid var(--c-music-surface-solid);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.24);
     border-radius: 20px 20px 0 0;
     display: flex;
     flex-direction: column;
@@ -2276,7 +2258,9 @@
     border-radius: 20px;
     font-size: calc(11.7px*var(--app-text-scale,1));
     z-index: 60;
-    backdrop-filter: blur(16px);
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
+    border: 1px solid var(--c-music-surface-solid);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
     animation: musicFadeIn 0.2s ease-out;
     pointer-events: none;
     white-space: nowrap;
@@ -2324,9 +2308,7 @@
     justify-content: space-between;
     height: 28px;
     padding: 0 6px 0 10px;
-    background: var(--c-music-surface);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
     border-bottom: 1px solid var(--c-music-surface-solid);
     cursor: grab;
     user-select: none;
@@ -2465,10 +2447,8 @@
     z-index: 40;
     display: flex;
     padding: 8px 8px calc(18px + env(safe-area-inset-bottom, 0px));
-    background: rgba(10, 11, 16, 0.92);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    background: #0d0f14;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .music-tabbar-item {
@@ -3015,7 +2995,6 @@
     left: -90px;
     top: 30px;
     background: var(--mp-c1, rgba(88, 116, 196, 0.55));
-    animation: mp-drift-a 18s ease-in-out infinite alternate;
 }
 
 .mp-blob-2 {
@@ -3024,7 +3003,6 @@
     right: -80px;
     top: 290px;
     background: var(--mp-c2, rgba(122, 96, 202, 0.42));
-    animation: mp-drift-b 22s ease-in-out infinite alternate;
 }
 
 .mp-blob-3 {
@@ -3033,7 +3011,6 @@
     left: 40px;
     bottom: -90px;
     background: var(--mp-c3, rgba(66, 134, 160, 0.38));
-    animation: mp-drift-a 26s ease-in-out infinite alternate-reverse;
 }
 
 @keyframes mp-drift-a {
@@ -3251,7 +3228,6 @@
     color: #ffffff;
     letter-spacing: 0.1em;
     text-shadow: 0 0 10px rgba(235, 245, 255, 0.9), 0 0 30px rgba(170, 200, 255, 0.6), 0 0 66px rgba(130, 170, 245, 0.35);
-    animation: mp-breath 2.6s ease-in-out infinite;
 }
 
 @keyframes mp-breath {
@@ -3377,13 +3353,11 @@
     padding: 0 clamp(6px, 2.7vw, 16px);
     border-radius: 999px;
     border: 1px solid var(--c-music-surface-solid);
-    background: var(--c-music-surface);
+    background: color-mix(in srgb, var(--c-music-bg) 90%, white);
     color: var(--c-music-text);
     font-size: calc(10.8px*var(--app-text-scale,1));
     font-family: inherit;
     cursor: pointer;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     font-variant-numeric: tabular-nums;
     transition: transform 0.15s;
 }
@@ -3676,9 +3650,7 @@
     align-items: center;
     padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid rgba(255, 255, 255, 0.07);
-    background: rgba(10, 11, 16, 0.9);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: #0d0f14;
     flex-shrink: 0;
 }
 
@@ -3971,11 +3943,9 @@
 
 .mini-app-window {
     border-radius: 14px;
-    background: rgba(17, 20, 31, 0.72);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.6), 0 0 30px rgba(140, 170, 255, 0.1);
+    background: #171b28;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
 }
 
 .mini-app-titlebar {
@@ -4190,9 +4160,7 @@
     padding: 10px 8px 0;
     align-items: flex-start;
     box-sizing: border-box;
-    background: rgba(20, 23, 36, 0.82);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    background: #141724;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -4207,9 +4175,7 @@
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     height: 56px;
     border-radius: 0;
-    background: rgba(20, 23, 36, 0.82);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    background: #141724;
     border: none;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: none;
@@ -4248,10 +4214,8 @@
 /* Floating action buttons sit above the docked bottom stack */
 .music-fab-add {
     z-index: 45;
-    background: rgba(28, 32, 48, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    background: #1c2030;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -4364,33 +4328,25 @@
    ═══════════════════════════════════════════════════════ */
 
 .music-tabbar {
-    background: linear-gradient(180deg, rgba(12, 13, 18, 0.44), rgba(12, 13, 18, 0.62));
-    backdrop-filter: blur(28px) saturate(160%);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    background: #101218;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .music-now-bar {
-    background: rgba(12, 13, 18, 0.4);
-    backdrop-filter: blur(28px) saturate(160%);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    background: #101218;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* 评论输入栏与悬浮按钮同样自适应 */
 .mcmt-input-bar {
-    background: rgba(12, 13, 18, 0.5);
-    backdrop-filter: blur(24px) saturate(150%);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    background: #101218;
 }
 
 .music-fab-add {
-    background: rgba(16, 18, 26, 0.55);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    background: #161a24;
 }
 
-/* 底部Tab栏与播放条同材质：同一块玻璃的两层 */
+/* 底部Tab栏与播放条同材质：同一块实色底的两层 */
 .music-tabbar {
     background: rgba(12, 13, 18, 0.4);
 }
@@ -4482,16 +4438,14 @@
     --c-music-text: #2b3d31;
     --c-music-overlay: rgba(0, 0, 0, 0.25);
 
-    background: rgba(255, 255, 255, 0.92);
+    background: #ffffff;
     border-radius: 12px;
-    border: 1px solid var(--c-music-surface-solid);
-    box-shadow: 0 6px 16px var(--c-music-accent-dim);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 14px var(--c-music-accent-dim);
 }
 
 .mini-app-window .mini-app-titlebar {
-    background: rgba(245, 247, 244, 0.95);
+    background: #f5f7f4;
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
@@ -4515,10 +4469,8 @@
     right: 0;
     bottom: 0;
     z-index: 40;
-    background: rgba(12, 13, 18, 0.4);
-    backdrop-filter: blur(28px) saturate(160%);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    background: #101218;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .music-bottom-dock .music-now-bar {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { loadChatSessions, saveChatSessions, type ChatSession } from "@/lib/chat-storage";
+import { getCachedChatSession, loadChatSessions, saveChatSessions, type ChatSession } from "@/lib/chat-storage";
 
 const CONTROL_ATTR = "data-chat-reasoning-visibility-control";
 const HIDDEN_ATTR = "data-chat-reasoning-hidden-by-setting";
@@ -20,7 +20,7 @@ function getSessionId(wrapper: HTMLElement): string | null {
 }
 
 function readHidden(sessionId: string): boolean {
-  const session = loadChatSessions().find((item) => item.id === sessionId) as
+  const session = getCachedChatSession(sessionId) as
     | ChatSessionWithReasoningVisibility
     | undefined;
   return session?.hideReasoning === true;

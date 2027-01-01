@@ -9,7 +9,7 @@ import { FocusDialog } from "./focus-companion";
 import { claimSongComment } from "@/lib/listen-together";
 import { ListenTogetherBar } from "./listen-together-bar";
 
-import { forwardRef, Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ChatSession, ChatMessage, CHAT_APP_SETTINGS_UPDATED_EVENT, CHAT_INITIAL_VISIBLE_MESSAGE_COUNT, CHAT_LOAD_MORE_MESSAGE_COUNT, CHAT_REQUEST_REPLY_EVENT, loadChatAppSettings, loadChatMessages, loadChatContacts, loadChatSessions, saveChatSessions, pushChatMessage, updateChatMessage, deleteChatMessage, deleteChatMessagesFrom, deleteChatMessagesByIds, retractChatMessage, editChatMessage, updateMessageMediaData, replaceResponseBatchWithParts, replaceGroupResponseRound, isReadingDiscussMessage, isSystemInstructionMessage, createResponseBatchId, createResponseRoundId, getLatestStateValues, getLatestCharacterStateValues, compareChatMessages, isSessionStreamingEnabled } from "@/lib/chat-storage";
 import { PRESENCE_ONLINE, presenceNotice } from "@/lib/presence";
 import { cleanStreamText, splitStreamPreviewSegments, stripLiteralTexts, stripXmlTagBlocks } from "@/lib/stream-preview";
@@ -541,7 +541,7 @@ function MemoryWriteRequestCard({
     const statusText = status === "approved" ? "已写入长期记忆" : status === "ignored" ? "已忽略本次写入" : "等待你确认";
 
     return (
-        <div className="w-[280px] rounded-2xl border border-[var(--c-border)] bg-[var(--c-card)]/95 backdrop-blur px-4 py-3 flex flex-col gap-3 ui-bubble-shadow">
+        <div className="w-[280px] rounded-2xl border border-[var(--c-card-border)] bg-[var(--c-panel)] px-4 py-3 flex flex-col gap-3 ui-bubble-shadow">
             <div className="flex items-center justify-between gap-3">
                 <span className="menu-label">对方想记住这件事</span>
                 <span className="menu-desc !mt-0 shrink-0">{statusText}</span>
@@ -1089,6 +1089,35 @@ const OfflineTextInputBar = memo(forwardRef<OfflineTextInputHandle, {
     );
 }));
 
+// 每个聊天室独立保存预览，只有预览区订阅逐帧更新。切换显示模式时仍能读到最新片段。
+function createPreview<T>() {
+    let current: T | null = null;
+    const listeners = new Set<() => void>();
+    return {
+        read: () => current,
+        subscribe(listener: () => void) {
+            listeners.add(listener);
+            return () => { listeners.delete(listener); };
+        },
+        set(value: T | null) {
+            current = value;
+            listeners.forEach(listener => listener());
+        },
+    };
+}
+
+function StreamRegion<T>({ source, follow, children }: {
+    source: ReturnType<typeof createPreview<T>>;
+    follow: () => void;
+    children: (value: T | null) => React.ReactNode;
+}) {
+    const value = useSyncExternalStore(source.subscribe, source.read, source.read);
+    useLayoutEffect(() => {
+        if (value) follow();
+    }, [value, follow]);
+    return children(value);
+}
+
 export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) {
     const [liveCSS, setLiveCSS] = useState(session.customCSS || "");
     const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -1106,12 +1135,13 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
     const [pendingOfflineUserText, setPendingOfflineUserText] = useState("");
     const [isOfflineGenerating, setIsOfflineGenerating] = useState(false);
     // 流式生成预览：线上（单聊/群聊）与线下各一份，生成中实时刷新，结束后清空
-    const [streamPreview, setStreamPreview] = useState<null | {
-        /** 单聊：按空行定型的分段气泡列表，最后一段在打字 */
+    const [onlinePreview] = useState(() => createPreview<{
         texts?: string[];
         parts?: { characterId: string; characterName: string; texts: string[] }[];
-    }>(null);
-    const [offlineStreamPreview, setOfflineStreamPreview] = useState<null | { content: string; summary: string }>(null);
+    }>());
+    const [offlinePreview] = useState(() => createPreview<{ content: string; summary: string }>());
+    const setStreamPreview = onlinePreview.set;
+    const setOfflineStreamPreview = offlinePreview.set;
     const streamAccumRef = useRef("");
     const offlineStreamAccumRef = useRef("");
     // 群聊/单聊流式预览解析的 rAF 合并帧（限频：一帧最多解析一次全文）
@@ -2094,10 +2124,7 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
             if (el) el.scrollTop = el.scrollHeight;
         });
     }, []);
-    useLayoutEffect(() => {
-        if (!streamPreview && !offlineStreamPreview) return;
-        followStreamScroll();
-    }, [streamPreview, offlineStreamPreview, offlineMode, followStreamScroll]);
+
 
     // 卸载时清理挂起的流式预览 rAF 帧，防止切会话后回调残留触发 setState
     useEffect(() => {
@@ -5529,7 +5556,7 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                             const offlineDisplay = offlineDisplayByTurnId.get(turn.id) ?? getOfflineDisplayText(turn);
                             const assistantHasHtmlPreview = hasOfflineHtmlPreview(offlineDisplay.assistantContent);
                             const prevTime = turnIdx > 0 ? visibleOfflineTurns[turnIdx - 1].createdAt : null;
-                            const timeLabel = chatTimeLabel(turn.createdAt, prevTime, chatPreferences.timestampMinutes);
+                            const timeLabel = chatTimeLabel(turn.createdAt, prevTime);
                             return (
                             <Fragment key={turn.id}>
                             {timeLabel && <div className="chat-offline-time">{timeLabel}</div>}
@@ -5663,7 +5690,8 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                                         />
                                     </div>
                                 </div>
-                                {offlineStreamPreview?.content ? (
+                                <StreamRegion source={offlinePreview} follow={followStreamScroll}>
+                                {offlineStreamPreview => offlineStreamPreview?.content ? (
                                     /* 流式预览原地长出：与正式剧情正文同结构（头像/角色名/正文区），
                                        正文用轻量 pre-wrap 渲染（避免每帧 markdown/双语解析），落库时原地换成正式排版 */
                                     <div className="chat-offline-entry" data-role="assistant">
@@ -5683,6 +5711,7 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                                         <span>线下回复生成中</span>
                                     </div>
                                 )}
+                                </StreamRegion>
                             </div>
                         )}
                     </div>
@@ -5834,7 +5863,7 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                         prevVisibleMsg = candidate;
                         break;
                     }
-                    const timeLabel = chatTimeLabel(msg.createdAt, prevVisibleMsg?.createdAt ?? null, chatPreferences.timestampMinutes);
+                    const timeLabel = chatTimeLabel(msg.createdAt, prevVisibleMsg?.createdAt ?? null);
                     const isConsecutive = prevVisibleMsg && !timeLabel && uiRole(prevVisibleMsg) === uiRole(msg) && uiRole(msg) !== "system"
                         && (!session.isGroup || prevVisibleMsg.senderCharacterId === msg.senderCharacterId);
                     // Hide bubbles with no visible content (empty text, stripped music tags, etc.)
@@ -6165,7 +6194,8 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                     );
                 })}
                 {/* 流式生成预览：生成中实时显示原文增量，结束后由正式消息替换 */}
-                {!offlineMode && streamPreview && (
+                {!offlineMode && <StreamRegion source={onlinePreview} follow={followStreamScroll}>
+                {streamPreview => streamPreview && (
                     <div className="chat-stream-preview" data-ui="stream-preview">
                         {session.isGroup && streamPreview.parts && streamPreview.parts.length > 0 ? (
                             /* 按空行定型：写完的段落立即成为独立气泡（与最终拆条同规则），只有最后一段带光标打字 */
@@ -6216,6 +6246,7 @@ export function ChatRoom({ active, session, onBack, onDeleted }: ChatRoomProps) 
                         ) : null}
                     </div>
                 )}
+                </StreamRegion>}
                 {/* Scroll anchor: browser keeps this in view when content above changes height */}
                 <div style={{ overflowAnchor: 'auto', height: 1 }} />
             </div>
