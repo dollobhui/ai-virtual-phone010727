@@ -1,7 +1,7 @@
 // lib/music-context.tsx — Global music playback state & <audio> management
 "use client";
 
-import { createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { useSyncExternalStore, createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import type { MusicTrack } from "./music-storage";
 import { getAudioBlob, markTrackPlayed } from "./music-storage";
 import { findPlayableMatch, getNeteaseLyrics, getNeteasePlayUrl, getNeteasePlayInfo, getNeteaseSongDetail } from "./music-service";
@@ -46,18 +46,42 @@ export type MusicActions = {
 type MusicContextValue = MusicState & MusicActions;
 export type MusicControlsValue = Omit<MusicContextValue, "currentTime">;
 
-const MusicContext = createContext<MusicContextValue | null>(null);
+function createPlaybackClock() {
+    let time = 0;
+    const listeners = new Set<() => void>();
+    return {
+        read: () => time,
+        subscribe(listener: () => void) {
+            listeners.add(listener);
+            return () => { listeners.delete(listener); };
+        },
+        set(next: number) {
+            if (Object.is(time, next)) return;
+            time = next;
+            listeners.forEach(listener => listener());
+        },
+    };
+}
+
+const silentClock = createPlaybackClock();
+const PlaybackClock = createContext(silentClock);
+export function usePlaybackTime() {
+    const clock = useContext(PlaybackClock);
+    return useSyncExternalStore(clock.subscribe, clock.read, silentClock.read);
+}
 const MusicControlsContext = createContext<MusicControlsValue | null>(null);
 
 export function useMusicPlayer(): MusicContextValue {
-    const ctx = useContext(MusicContext);
+    const ctx = useMusicPlayerOptional();
     if (!ctx) throw new Error("useMusicPlayer must be used within <MusicProvider>");
     return ctx;
 }
 
 // Optional: use in components that may render outside provider
 export function useMusicPlayerOptional(): MusicContextValue | null {
-    return useContext(MusicContext);
+    const controls = useMusicControlsOptional();
+    const currentTime = usePlaybackTime();
+    return useMemo(() => controls && ({ ...controls, currentTime }), [controls, currentTime]);
 }
 
 export function useMusicControls(): MusicControlsValue {
@@ -98,7 +122,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
     const [currentTrack, setCurrentTrack] = useState<MusicTrack | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [currentTime, setCurrentTime] = useState(0);
+    const [clock] = useState(createPlaybackClock);
+    const setCurrentTime = clock.set;
     const [duration, setDuration] = useState(0);
     const [playMode, setPlayMode] = useState<PlayMode>("sequence");
     const [queue, setQueueRaw] = useState<MusicTrack[]>(() => loadPersistedQueue());
@@ -440,7 +465,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             getState: () => ({
                 currentTrack,
                 isPlaying,
-                currentTime,
+                currentTime: clock.read(),
                 duration,
                 playMode,
                 queue,
@@ -458,7 +483,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         });
         return () => registerMusicControlBridge(null);
     }, [
-        currentTrack, isPlaying, currentTime, duration, playMode, queue, volume,
+        currentTrack, isPlaying, clock, duration, playMode, queue, volume,
         playResolvedTrack, playByQuery, addToQueue, pause, resume, stop, next, prev, setPlayMode,
     ]);
 
@@ -472,16 +497,11 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         setQueue, removeFromQueue, setVolume, stop, dismissFloat, openFullPlayer, closeFullPlayer,
     ]);
 
-    const value = useMemo<MusicContextValue>(() => ({
-        ...controlsValue,
-        currentTime,
-    }), [controlsValue, currentTime]);
-
     return (
         <MusicControlsContext.Provider value={controlsValue}>
-            <MusicContext.Provider value={value}>
+            <PlaybackClock.Provider value={clock}>
                 {children}
-            </MusicContext.Provider>
+            </PlaybackClock.Provider>
         </MusicControlsContext.Provider>
     );
 }

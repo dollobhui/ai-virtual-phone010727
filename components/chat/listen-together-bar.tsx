@@ -3,12 +3,21 @@ import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { parseTimedLyrics } from "@/lib/music-storage";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMusicPlayerOptional } from "@/lib/music-context";
+import { useMusicControlsOptional, usePlaybackTime } from "@/lib/music-context";
 import { claimSongComment, getListeners, setListeners, useListeners, listenSeconds } from "@/lib/listen-together";
 import { kvGet, kvSet } from "@/lib/kv-db";
 import { cancelSleepTimer, getSleepTimer } from "@/lib/sleep-timer";
 import { SleepButtons } from "@/components/music/sleep-buttons";
 import { ListenBall } from "./listen-ball";
+
+function CurrentLyric({ text }: { text: string }) {
+    const time = usePlaybackTime();
+    const lyrics = useMemo(() => parseTimedLyrics(text), [text]);
+    for (let i = lyrics.length - 1; i >= 0; i--) {
+        if (lyrics[i].time <= time) return lyrics[i].text ? <div className="mt-1 truncate">{lyrics[i].text}</div> : null;
+    }
+    return null;
+}
 
 type Props = {
     characterId: string; name: string; avatar?: string;
@@ -16,13 +25,10 @@ type Props = {
 };
 
 export function ListenTogetherBar({ characterId, name, avatar, onSongChange }: Props) {
-    const music = useMusicPlayerOptional();
+    const music = useMusicControlsOptional();
     const listeners = useListeners();
     const on = listeners.length === 1 && listeners[0] === characterId;
     const track = music?.currentTrack;
-    const time = music?.currentTime ?? 0;
-    const lyrics = useMemo(() => parseTimedLyrics(track?.lyrics || ""), [track?.lyrics]);
-    const line = lyrics.filter(l => l.time <= time).at(-1)?.text;
     const [closed, setClosed] = useState(false);
     const [open, setOpen] = useState(false);
     const key = "listen-comment:" + characterId;
@@ -66,7 +72,7 @@ export function ListenTogetherBar({ characterId, name, avatar, onSongChange }: P
 
     return (
         <ListenBall name={name} avatar={avatar} cover={track?.coverUrl} spinning={music.isPlaying} notice={on ? (playing ? `正在和${name}一起听` : "已暂停") : ""}
-            progress={music.duration > 0 ? Math.min(1, time / music.duration) : 0} open={open} onOpenChange={setOpen}
+            duration={music.duration} open={open} onOpenChange={setOpen}
             mini={<div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1 truncate font-semibold">{track ? track.title : "还没点歌"}</div>
                 {track && <button type="button" onClick={music.togglePlay} aria-label={music.isPlaying ? "暂停" : "播放"} style={{ ...round, width: 34, height: 34, background: "#f0a6b8", color: "#2b2231" }}>{music.isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>}
@@ -74,7 +80,7 @@ export function ListenTogetherBar({ characterId, name, avatar, onSongChange }: P
             </div>}>
             <div className="truncate text-sm font-semibold">{track ? track.title : "去音乐 app 点一首歌吧"}</div>
             <div className="truncate opacity-70">{track.artist}</div>
-            {line && <div className="mt-1 truncate">{line}</div>}
+            {track.lyrics && <CurrentLyric text={track.lyrics} />}
             {!on ? (
                 <>
                     <button type="button" onClick={start} className="mt-3 w-full rounded-full py-2 font-semibold" style={{ background: "#f0a6b8", color: "#2b2231" }}>和{name}一起听</button>

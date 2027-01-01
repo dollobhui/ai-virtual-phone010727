@@ -98,6 +98,7 @@ export function SplashAnimation() {
     let pausedElapsed = 0;
     let isAnimating = false;
     let titleFontSize = 80;
+    let taglineWidths: number[] | undefined;
     const charsSpawnedFor = new Set<Bubble>();
 
     function resize() {
@@ -108,6 +109,7 @@ export function SplashAnimation() {
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stage.style.background = `radial-gradient(circle ${Math.max(W, H) * 0.75}px at 50% 45%, rgba(23,75,255,0), rgba(23,75,255,.08)), ${PAPER}`;
     }
 
     class Speck {
@@ -444,6 +446,7 @@ export function SplashAnimation() {
 
     function init(elapsed = 0) {
       resize();
+      taglineWidths = undefined;
       bubbles = SCRIPT.map((item, index) => new Bubble(item, index));
       specks = Array.from({ length: Math.max(8, Math.floor(W * H / 12000)) }, () => new Speck(true));
       chars = [];
@@ -491,13 +494,7 @@ export function SplashAnimation() {
       }
       lastFrame = now;
       const t = now - startTime;
-      ctx.fillStyle = PAPER;
-      ctx.fillRect(0, 0, W, H);
-      const grad = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.75);
-      grad.addColorStop(0, "rgba(23,75,255,0)");
-      grad.addColorStop(1, "rgba(23,75,255,0.08)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      ctx.clearRect(0, 0, W, H);
       specks.forEach((s) => { s.update(); s.draw(); });
       const visibleCount = SCRIPT.reduce((count, item) => count + (t >= item.start ? 1 : 0), 0);
       bubbles.forEach((b) => b.update(t, visibleCount));
@@ -513,7 +510,7 @@ export function SplashAnimation() {
         ctx.font = `300 10px ${FONT_MONO}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        const ws = [...txt].map((c) => ctx.measureText(c).width);
+        const ws = taglineWidths ??= [...txt].map((c) => ctx.measureText(c).width);
         let totalW = ws.reduce((sum, width) => sum + width + ls, 0) - ls;
         let xx = W / 2 - totalW / 2;
         for (let i = 0; i < txt.length; i++) {
@@ -540,17 +537,24 @@ export function SplashAnimation() {
     const onResize = () => {
       window.clearTimeout(resizeTimer);
       const elapsed = isAnimating ? getElapsed() : pausedElapsed;
-      resizeTimer = window.setTimeout(() => startAnimation(elapsed), 120);
+      resizeTimer = window.setTimeout(() => {
+        if (document.hidden) return;
+        const rect = stage.getBoundingClientRect();
+        if (rect.width !== W || rect.height !== H) startAnimation(isAnimating ? getElapsed() : elapsed);
+      }, 120);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
+        window.clearTimeout(resizeTimer);
         pausedElapsed = getElapsed();
         stopAnimation();
         return;
       }
-      startAnimation(pausedElapsed);
+      if (!isAnimating) startAnimation(pausedElapsed);
     };
-    const onPageShow = () => startAnimation(isAnimating ? getElapsed() : pausedElapsed);
+    const onPageShow = () => {
+      if (!isAnimating && !document.hidden) startAnimation(pausedElapsed);
+    };
 
     startAnimation(0);
     window.addEventListener("resize", onResize);

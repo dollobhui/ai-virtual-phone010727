@@ -3,7 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useMusicPlayer } from "@/lib/music-context";
+import { useMusicControls } from "@/lib/music-context";
 import type { MusicTrack } from "@/lib/music-storage";
 import {
     getArtistDetail, getArtistTopSongs, getArtistAlbums,
@@ -33,7 +33,7 @@ function formatDuration(ms: number): string {
 }
 
 export default function MusicArtistPage({ artistId, artistName, onClose }: Props) {
-    const player = useMusicPlayer();
+    const player = useMusicControls();
     const [artist, setArtist] = useState<NeteaseArtist | null>(null);
     const [topSongs, setTopSongs] = useState<NeteaseSearchResult[]>([]);
     const [albums, setAlbums] = useState<NeteaseAlbum[]>([]);

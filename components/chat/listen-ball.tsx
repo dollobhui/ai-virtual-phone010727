@@ -2,6 +2,15 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { usePlaybackTime } from "@/lib/music-context";
+
+function ProgressRing({ duration }: { duration: number }) {
+    const time = usePlaybackTime();
+    const degrees = duration > 0 ? Math.min(1, time / duration) * 360 : 0;
+    return <span aria-hidden="true" style={{ position: "absolute", inset: 0, borderRadius: "50%", pointerEvents: "none",
+        background: `conic-gradient(#f0a6b8 ${degrees}deg, rgba(255,255,255,.75) 0deg)` }} />;
+}
+
 const SIZE = 60;
 const POS_KEY = "listen-ball-pos";
 type Pos = { side: "left" | "right"; y: number };
@@ -9,7 +18,7 @@ type Pos = { side: "left" | "right"; y: number };
 const css = `
 .lb-layer{position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden}
 .lb-ball{position:absolute;width:${SIZE}px;height:${SIZE}px;pointer-events:auto;touch-action:none;border-radius:50%;padding:3px;filter:drop-shadow(0 6px 10px rgba(38,24,44,.35));transition:left .2s,right .2s}
-.lb-disc{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:repeating-radial-gradient(circle,#2b2231 0 2px,#3a2f42 2px 3px)}
+.lb-disc{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:repeating-radial-gradient(circle,#2b2231 0 2px,#3a2f42 2px 3px)}
 .lb-cover{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#f0a6b8;display:grid;place-items:center;color:#2b2231;font-size:18px}
 .lb-spin{animation:lb-spin 8s linear infinite}
 .lb-avatar{position:absolute;right:-3px;bottom:-3px;width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid #fff;background:#f0a6b8;color:#2b2231;display:grid;place-items:center;font-size:12px}
@@ -33,13 +42,13 @@ function loadPos(): Pos {
 
 type Props = {
     name: string; avatar?: string; cover?: string;
-    spinning: boolean; progress: number; notice: string;
+    spinning: boolean; duration: number; notice: string;
     open: boolean; onOpenChange: (open: boolean) => void;
     children: ReactNode;
     mini: ReactNode; // 缩小后的内容
 };
 
-export function ListenBall({ name, avatar, cover, spinning, progress, notice, open, onOpenChange, children, mini }: Props) {
+export function ListenBall({ name, avatar, cover, spinning, duration, notice, open, onOpenChange, children, mini }: Props) {
     const card = useRef<HTMLDivElement>(null);
     const grab = useRef<{ dx: number; dy: number } | null>(null);
     const [small, setSmall] = useState(() => localStorage.getItem("listen-card-small") === "1");
@@ -133,10 +142,11 @@ export function ListenBall({ name, avatar, cover, spinning, progress, notice, op
             <button type="button" className="lb-ball" aria-expanded={open} aria-label={`和${name}一起听`}
                 style={{
                     ...(drag ? { left: drag.x, top: drag.y, transition: "none" } : { ...edge, top }),
-                    background: `conic-gradient(#f0a6b8 ${progress * 360}deg, rgba(255,255,255,.75) 0deg)`,
+                    background: "transparent",
                 }}
                 onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
                 onClick={() => { if (!skipClick.current) onOpenChange(!open); skipClick.current = false; }}>
+                <ProgressRing duration={duration} />
                 <span className="lb-disc">
                     {cover ? <img src={cover} alt="" draggable={false} className={`lb-cover ${spinning ? "lb-spin" : ""}`} />
                         : <span className={`lb-cover ${spinning ? "lb-spin" : ""}`}>♫</span>}
