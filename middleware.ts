@@ -29,7 +29,6 @@ const STATIC_ROUTE_PREFIXES = [
   "/game-covers/",
   "/hdri/",
   "/images/",
-  "/models/",
   "/widgets/",
   "/xiaohongshu/",
 ];
