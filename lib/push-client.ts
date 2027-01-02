@@ -138,7 +138,9 @@ async function getPersonalPushRegistration(create: boolean): Promise<ServiceWork
         const existing = await navigator.serviceWorker.getRegistration(PERSONAL_PUSH_SW_SCOPE);
         // 这个 scope 下没有任何页面，浏览器不会自发做 SW 更新检查；不主动 update
         // 的话，已部署用户的通知点击逻辑会永远停在旧版脚本上。
-        if (existing) await existing.update().catch(() => undefined);
+        // 不 await：更新检查要走网络，慢/卡住时不能阻塞推送状态查询，
+        // 否则设置页会一直停在初始态、误报「当前环境不支持」。
+        if (existing) void existing.update().catch(() => undefined);
         const registration = existing || (create
             ? await navigator.serviceWorker.register("/personal-push-sw.js", { scope: PERSONAL_PUSH_SW_SCOPE })
             : null);

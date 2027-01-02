@@ -1171,7 +1171,9 @@ function InlineMomentsSettings({ onBack }: { onBack: () => void }) {
    Offline Push & Timed Messages (sub-page)
    ══════════════════════════════════════════ */
 function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
-    const [offlinePushState, setOfflinePushState] = useState<OfflinePushState>("unsupported");
+    // 初始态是「检测中」而非「不支持」：状态查询是异步的，
+    // 未查完就显示不支持会误导用户以为推送坏了。
+    const [offlinePushState, setOfflinePushState] = useState<OfflinePushState | "checking">("checking");
     const [isShellApp, setIsShellApp] = useState(false);
     const [offlinePushBusy, setOfflinePushBusy] = useState(false);
     const [offlinePushHint, setOfflinePushHint] = useState<string | null>(null);
@@ -1415,7 +1417,7 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                                     )}
                                     <Toggle
                                         checked={offlinePushState === "on" || isShellApp}
-                                        disabled={offlinePushBusy || isShellApp || offlinePushState === "unsupported"}
+                                        disabled={offlinePushBusy || isShellApp || offlinePushState === "unsupported" || offlinePushState === "checking"}
                                         onChange={enabled => void handleOfflinePushToggle(enabled)}
                                     />
                                 </div>
@@ -1457,7 +1459,8 @@ function OfflinePushSettingsPage({ onBack }: { onBack: () => void }) {
                         <p className="menu-group-desc mx-2">
                             {offlinePushHint || (isShellApp
                                 ? "App 版自带推送通道，已自动接管离线推送；保持系统通知权限开启即可，可点「测试」验证。"
-                                : offlinePushState === "unsupported" ? "当前环境不支持。iOS 请先添加到主屏幕，从主屏幕打开后再开启。" : "")}
+                                : offlinePushState === "checking" ? "正在检测推送状态…"
+                                : offlinePushState === "unsupported" ? "当前环境不支持。iOS 请先添加到主屏幕，从主屏幕图标打开后再开启（在浏览器里打开不支持推送）。" : "")}
                         </p>
                     </>
                 )}
